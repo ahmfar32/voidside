@@ -1,0 +1,15 @@
+{
+  "name": "VoidSide Launcher",
+  "short_name": "VoidSide",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0B0B1E",
+  "theme_color": "#0B0B1E",
+  "icons": [
+    {
+      "src": "assets/emblem.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

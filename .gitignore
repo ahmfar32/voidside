@@ -1,0 +1,17 @@
+# local runtime data
+data/
+jre/
+config.json
+account.json
+
+# python
+__pycache__/
+*.pyc
+
+# build output
+build/
+dist/
+*.spec
+
+# download bundles (published as GitHub Releases)
+website/downloads/
