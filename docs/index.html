@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VoidSide Launcher — لانشر ماينكرافت جافا</title>
-<meta name="description" content="VoidSide Launcher: لانشر ماينكرافت جافا لويندوز مع مودات، سكنات، سيرفرات وتحسينات FPS. وتنزيل PojavLauncher للجافا على الموبايل.">
+<meta name="description" content="VoidSide Launcher: لانشر ماينكرافت جافا لويندوز مع مودات، سكنات، سيرفرات، تحسين FPS وطبيب كراشات. ودليل تشغيل الجافا على الموبايل.">
 <link rel="icon" href="assets/emblem.png">
+<link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="glow glow-red"></div>
-<div class="glow glow-blue"></div>
 
 <header class="top">
-  <a class="brand" href="#">
+  <a class="brand" href="index.html">
     <img src="assets/emblem.png" alt="VoidSide">
     <span>VoidSide</span><small>Launcher</small>
   </a>
   <nav>
     <a href="#features">المميزات</a>
+    <a href="#shots">لقطات</a>
     <a href="#download">التحميل</a>
     <a class="pill" href="https://discord.gg/z6NbNNf59B" target="_blank" rel="noopener">Discord</a>
   </nav>
@@ -31,13 +31,33 @@
     <p class="lead">لانشر VoidSide لويندوز: نسخ، مودات، سكنات، سيرفرات وتحسينات FPS — بواجهة عصرية وسريعة.</p>
     <div class="actions">
       <a class="btn primary" href="#download">حمّل للكمبيوتر</a>
-      <a class="btn ghost" href="#mobile">الجافا على الموبايل؟</a>
+      <a class="btn ghost" href="mobile.html">الجافا على الموبايل؟</a>
     </div>
     <div class="stats">
       <div><b>7</b><span>صفحات متكاملة</span></div>
       <div><b>+40k</b><span>مود على Modrinth</span></div>
-      <div><b>1-click</b><span>تثبيت Fabric</span></div>
-      <div><b>F3</b><span>عداد FPS داخل اللعبة</span></div>
+      <div><b>Java</b><span>تلقائي لكل نسخة</span></div>
+      <div><b>Boost</b><span>FPS بضغطة</span></div>
+    </div>
+  </section>
+
+  <section id="shots">
+    <h2>شوف اللانشر</h2>
+    <div class="shots">
+      <figure class="shot" style="margin:0">
+        <div class="shot-bar"><i></i><i></i><i></i><span>VoidSide Launcher — Dashboard</span></div>
+        <img src="assets/app-dashboard.png" alt="واجهة VoidSide Launcher الرئيسية" loading="lazy">
+      </figure>
+      <div class="shots small">
+        <figure class="shot" style="margin:0">
+          <div class="shot-bar"><i></i><i></i><i></i><span>Mods</span></div>
+          <img src="assets/app-mods.png" alt="صفحة المودات" loading="lazy">
+        </figure>
+        <figure class="shot" style="margin:0">
+          <div class="shot-bar"><i></i><i></i><i></i><span>Servers</span></div>
+          <img src="assets/app-servers.png" alt="صفحة السيرفرات" loading="lazy">
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -47,17 +67,17 @@
       <article class="card">
         <div class="ico red">▦</div>
         <h3>مودات ومحتوى</h3>
-        <p>تصفح وتنزيل المودات والريсурس باكات والشيدرات والداتا باكات من Modrinth مباشرة، مع تثبيت الاعتماديات تلقائيًا.</p>
+        <p>تصفح ونزّل المودات والريсурس باكات والشيدرات والداتا باكات من Modrinth، مع تثبيت الاعتماديات المطلوبة تلقائيًا.</p>
       </article>
       <article class="card">
         <div class="ico blue">☺</div>
-        <h3>سكنات للجميع</h3>
-        <p>معاينة سكنك الحقيقي، سحب سكن أي لاعب بالاسم، وحفظه محليًا لحسابات الكراك عبر CustomSkinLoader.</p>
+        <h3>سكنات حقيقية</h3>
+        <p>معاينة سكنك بكل طبقاته، سحب سكن أي لاعب بالاسم، وحفظه محليًا للكراك عبر CustomSkinLoader.</p>
       </article>
       <article class="card">
         <div class="ico red">⇗</div>
-        <h3>سيرفرات بضغطة</h3>
-        <p>قائمة أشهر السيرفرات الأصلية والمكركة مع حالة حية (لاعبين وزمن استجابة) ودخول مباشر للسيرفر.</p>
+        <h3>سيرفرات بحالة حية</h3>
+        <p>أشهر السيرفرات الأصلية والمكركة مع عدد اللاعبين وزمن الاستجابة لحظيًا، ودخول مباشر للسيرفر.</p>
       </article>
       <article class="card">
         <div class="ico blue">⚡</div>
@@ -67,12 +87,22 @@
       <article class="card">
         <div class="ico red">⌁</div>
         <h3>طبيب الكراشات</h3>
-        <p>لو اللعبة كراشت، اللانشر يقرأ التقرير ويقول لك السبب والحل بلغة واضحة.</p>
+        <p>لو اللعبة كراشت، يقرأ التقرير ويقول لك السبب والحل بلغة واضحة، مع سجل كامل لكل تشغيل.</p>
       </article>
       <article class="card">
         <div class="ico blue">◔</div>
-        <h3>جاهز فورًا</h3>
-        <p>ينزّل Java المناسبة لكل نسخة تلقائيًا، ويتخطى الملفات الموجودة عشان تشغيل أسرع.</p>
+        <h3>كل شيء جاهز</h3>
+        <p>ينزّل Java المناسبة لكل نسخة تلقائيًا، يثبّت Fabric بضغطة، ويتخطى الملفات الموجودة لتشغيل أسرع.</p>
+      </article>
+      <article class="card">
+        <div class="ico red">◉</div>
+        <h3>حسابات مرنة</h3>
+        <p>دخول بحساب Microsoft الرسمي أو وضع Offline باسم مستعار، مع حفظ الحساب بين الجلسات.</p>
+      </article>
+      <article class="card">
+        <div class="ico blue">▤</div>
+        <h3>إنستانسات وإحصاءات</h3>
+        <p>قائمة نسخك وإنستانساتك، ورسم بياني لوقت اللعب محسوب فعليًا من جلساتك، وإعدادات كاملة.</p>
       </article>
     </div>
   </section>
@@ -85,6 +115,7 @@
         <div class="dl-head"><span class="badge blue">WINDOWS</span><h3>كمبيوتر</h3></div>
         <p>لانشر VoidSide الكامل: نسخ، مودات، سكنات، سيرفرات وإعدادات.</p>
         <a class="btn primary full" href="https://github.com/ahmfar32/voidside/releases/latest/download/VoidSide-Launcher-Windows.zip" download>تنزيل VoidSide Launcher</a>
+        <a class="alt" href="https://github.com/ahmfar32/voidside/releases" target="_blank" rel="noopener">كل الإصدارات على GitHub ↗</a>
         <small>ZIP · فك الضغط وشغّل VoidSide-Launcher.exe · يحتاج Java (يتنزّل تلقائيًا لو ناقص)</small>
       </article>
       <article class="dl-card" id="mobile">
@@ -100,6 +131,7 @@
 <footer>
   <span>© 2026 VoidSide Launcher</span>
   <div>
+    <a href="https://github.com/ahmfar32/voidside" target="_blank" rel="noopener">GitHub</a>
     <a href="https://discord.gg/z6NbNNf59B" target="_blank" rel="noopener">Discord</a>
     <a href="https://www.youtube.com/@MightMess" target="_blank" rel="noopener">YouTube</a>
   </div>

@@ -14,4 +14,4 @@ dist/
 *.spec
 
 # download bundles (published as GitHub Releases)
-website/downloads/
+docs/downloads/
