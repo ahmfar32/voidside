@@ -101,6 +101,7 @@ class App(ctk.CTk):
         self.discord_var = tk.StringVar(value=self.cfg["discord"])
         self.youtube_var = tk.StringVar(value=self.cfg["youtube"])
         self.webhook_var = tk.StringVar(value=self.cfg["feedback_webhook"])
+        self.skin_server_var = tk.StringVar(value=self.cfg["skin_server"])
 
         self.pages = {}
         self.nav_buttons = {}
@@ -127,7 +128,7 @@ class App(ctk.CTk):
                     "version": "", "geometry": "",
                     "discord": "https://discord.gg/z6NbNNf59B",
                     "youtube": "https://www.youtube.com/@MightMess",
-                    "feedback_webhook": "", "playtime": {}}
+                    "feedback_webhook": "", "skin_server": "", "playtime": {}}
         try:
             defaults.update(json.loads(CONFIG.read_text(encoding="utf-8")))
         except (OSError, ValueError):
@@ -142,6 +143,7 @@ class App(ctk.CTk):
                 "geometry": self.geometry(), "discord": self.discord_var.get(),
                 "youtube": self.youtube_var.get(),
                 "feedback_webhook": self.webhook_var.get(),
+                "skin_server": self.skin_server_var.get(),
                 "playtime": self.cfg.get("playtime", {})}
         CONFIG.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
@@ -692,6 +694,30 @@ class App(ctk.CTk):
                 self.ui(self.toast, "Skin mod installed - your skin will show in-game.")
             except Exception as exc:
                 self.ui(self.toast, f"Skin mod install failed: {exc}")
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def publish_skin(self):
+        server = self.skin_server_var.get().strip()
+        if not server:
+            self.toast("Set the skin server URL in Settings first.")
+            return
+        skin_file = self.skin_path_var.get() if hasattr(self, "skin_path_var") else ""
+        target = Path(skin_file) if skin_file else self.local_skin_path()
+        if not target.exists():
+            self.toast("Choose or save a skin first.")
+            return
+        name = self.account_var.get()
+        game_dir = self.game_dir_var.get()
+
+        def work():
+            try:
+                result = skins.publish_skin(server, name, target)
+                skins.configure_provider(game_dir, server)
+                hashed = str(result.get("hash", ""))[:8]
+                self.ui(self.toast, f"Skin published for {name} ({hashed}…)")
+            except Exception as exc:
+                self.ui(self.toast, f"Publish failed: {exc}")
 
         threading.Thread(target=work, daemon=True).start()
 

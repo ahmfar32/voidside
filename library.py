@@ -194,6 +194,10 @@ def skins(app, page):
                   height=34, corner_radius=10, fg_color=theme.BLUE_DIM,
                   hover_color=theme.BLUE, text_color=theme.BLUE_HOVER,
                   command=app.install_skin_mod).pack(fill="x", padx=16, pady=(0, 4))
+    ctk.CTkButton(options, text="Publish skin to our server", font=app.fonts["body"],
+                  height=34, corner_radius=10, fg_color=theme.SURFACE_2,
+                  hover_color=theme.BORDER, text_color=theme.TEXT,
+                  command=app.publish_skin).pack(fill="x", padx=16, pady=(0, 4))
     ctk.CTkLabel(options, text="Look up a player", font=app.fonts["h2"],
                  text_color=theme.TEXT, anchor="w").pack(fill="x", padx=16, pady=(10, 6))
     lookup_row = ctk.CTkFrame(options, fg_color="transparent")

@@ -1,6 +1,7 @@
 """Fetch Minecraft skins by player name and manage the local skin library."""
 import base64
 import json
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -55,6 +56,39 @@ def prioritize_local_skin(game_dir):
     head = [item for item in others if item.get("type") == "GameProfile"]
     rest = [item for item in others if item.get("type") != "GameProfile"]
     data["loadlist"] = head + [local] + rest
+    try:
+        config_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    except OSError:
+        return False
+    return True
+
+
+def publish_skin(server, username, png_path, upload_key=""):
+    """Upload a skin PNG to our skin server."""
+    data = Path(png_path).read_bytes()
+    url = f"{server.rstrip('/')}/skin/{urllib.parse.quote(username)}"
+    request = urllib.request.Request(url, data=data, method="PUT", headers={
+        "Content-Type": "image/png", "User-Agent": USER_AGENT,
+        "X-Upload-Key": upload_key})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def configure_provider(game_dir, server):
+    """Add (or move) our skin server in CustomSkinLoader's loadlist."""
+    config_file = Path(game_dir) / "CustomSkinLoader" / "CustomSkinLoader.json"
+    try:
+        data = json.loads(config_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    loadlist = [item for item in data.get("loadlist", [])
+                if item.get("name") != "VoidSide"]
+    provider = {"name": "VoidSide", "type": "CustomSkinAPI",
+                "root": server.rstrip("/") + "/"}
+    index = next((i for i, item in enumerate(loadlist)
+                  if item.get("name") == "LocalSkin"), -1)
+    loadlist.insert(index + 1 if index >= 0 else 0, provider)
+    data["loadlist"] = loadlist
     try:
         config_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
     except OSError:

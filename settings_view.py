@@ -88,6 +88,12 @@ def build(app, page):
                  placeholder_text="https://discord.com/api/webhooks/...",
                  fg_color=theme.SURFACE_2, border_color=theme.BORDER,
                  text_color=theme.TEXT).pack(fill="x", padx=16, pady=(0, 12))
+    ctk.CTkLabel(community, text="Skin server URL", font=app.fonts["small"],
+                 text_color=theme.MUTED, anchor="w").pack(fill="x", padx=16, pady=(0, 4))
+    ctk.CTkEntry(community, textvariable=app.skin_server_var, font=app.fonts["body"],
+                 placeholder_text="https://voidside-skins.you.workers.dev",
+                 fg_color=theme.SURFACE_2, border_color=theme.BORDER,
+                 text_color=theme.TEXT).pack(fill="x", padx=16, pady=(0, 12))
 
     foot = ctk.CTkFrame(page, fg_color="transparent")
     foot.pack(fill="x")
