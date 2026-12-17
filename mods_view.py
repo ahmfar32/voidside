@@ -80,7 +80,7 @@ def _installed(app, frame):
     def reload_mods():
         for child in listing.winfo_children():
             child.destroy()
-        items = mods.list_mods(app.game_dir_var.get())
+        items = mods.list_mods(app.instance_mods_dir())
         count.configure(text=str(len(items)))
         if not items:
             ctk.CTkLabel(listing, text="No mods installed yet.\nUse “Add from file” or the "
@@ -113,6 +113,7 @@ def _installed(app, frame):
                 switch.select()
 
     app.reload_mods = reload_mods
+    app.version_var.trace_add("write", lambda *_: reload_mods())
     reload_mods()
 
 
@@ -169,7 +170,7 @@ def _add_files(app):
         filetypes=[("Mod files", "*.jar"), ("All files", "*.*")])
     if not paths:
         return
-    added = mods.add_files(paths, app.game_dir_var.get())
+    added = mods.add_files(paths, app.instance_mods_dir())
     app.toast(f"Added {len(added)} mod file(s).")
     app.reload_mods()
 
@@ -180,11 +181,13 @@ def _boost(app, status):
         return
     mc = mods.mc_version_from(app.version_var.get())
     game_dir = app.game_dir_var.get()
+    instance = app.instance_mods_dir()
     status.configure(text="Installing performance mods…")
 
     def work():
         installed, failed = mods.install_optimization_pack(
-            mc, "fabric", game_dir, app.progress, log=lambda m: app.ui(app.log, m))
+            mc, "fabric", game_dir, app.progress,
+            log=lambda m: app.ui(app.log, m), mods_target=instance)
         app.ui(app.reload_mods)
         app.ui(status.configure, {"text": f"Installed {len(installed)} performance mods"
                                           + (f" · {len(failed)} skipped" if failed else "")})
@@ -259,12 +262,13 @@ def _install(app, hit, status, mc, loader, kind):
         app.toast("Modpack installation is coming in a later update.")
         return
     game_dir = app.game_dir_var.get()
+    instance = app.instance_mods_dir()
     status.configure(text=f"Installing {hit.get('title', 'content')}…")
 
     def work():
         try:
             path = mods.install_modrinth(hit["project_id"], mc, loader, game_dir,
-                                        app.progress, kind)
+                                        app.progress, kind, mods_target=instance)
             app.ui(app.reload_mods)
             app.ui(status.configure, {"text": f"Installed {path.name}"})
             hint = HINTS.get(kind)

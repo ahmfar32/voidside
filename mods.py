@@ -11,6 +11,7 @@ import core
 USER_AGENT = "VoidSide-Launcher/1.0"
 MODRINTH = "https://api.modrinth.com/v2"
 FABRIC_META = "https://meta.fabricmc.net/v2"
+SYNC_MANIFEST = ".voidside-modlist.json"
 
 
 # ---------------------------------------------------------------- local
@@ -20,9 +21,20 @@ def mods_dir(game_dir):
     return path
 
 
-def list_mods(game_dir):
+def instance_mods_dir(root, version_id):
+    """Per-version mods folder, so switching versions keeps each mod set."""
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", version_id or "default")
+    path = Path(root) / "mods" / safe
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def list_mods(folder):
+    folder = Path(folder)
+    if not folder.is_dir():
+        return []
     mods = []
-    for file in mods_dir(game_dir).iterdir():
+    for file in folder.iterdir():
         if not file.is_file() or not file.name.endswith((".jar", ".jar.disabled")):
             continue
         enabled = file.name.endswith(".jar")
@@ -43,8 +55,9 @@ def delete_mod(path):
     Path(path).unlink(missing_ok=True)
 
 
-def add_files(paths, game_dir):
-    target = mods_dir(game_dir)
+def add_files(paths, folder):
+    target = Path(folder)
+    target.mkdir(parents=True, exist_ok=True)
     added = []
     for src in paths:
         src = Path(src)
@@ -54,6 +67,51 @@ def add_files(paths, game_dir):
         shutil.copy2(src, dest)
         added.append(dest)
     return added
+
+
+def migrate_shared_mods(root, version_id, game_dir):
+    """Move the old shared mods into the selected version once."""
+    marker = Path(root) / "mods" / ".migrated"
+    shared = Path(game_dir) / "mods"
+    if marker.exists() or not shared.is_dir():
+        return 0
+    target = instance_mods_dir(root, version_id)
+    moved = 0
+    for file in shared.iterdir():
+        if file.is_file() and file.name != SYNC_MANIFEST:
+            try:
+                shutil.move(str(file), target / file.name)
+                moved += 1
+            except OSError:
+                pass
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("1", encoding="utf-8")
+    return moved
+
+
+def sync_to_game(root, version_id, game_dir):
+    """Copy this version's enabled mods into the game folder before launch."""
+    instance = instance_mods_dir(root, version_id)
+    target = Path(game_dir) / "mods"
+    target.mkdir(parents=True, exist_ok=True)
+    manifest = target / SYNC_MANIFEST
+    try:
+        previous = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        previous = []
+    wanted = {}
+    for file in instance.iterdir():
+        if file.is_file() and file.name.endswith(".jar"):
+            wanted[file.name] = file
+    for name in previous:
+        if name not in wanted:
+            (target / name).unlink(missing_ok=True)
+    for name, src in wanted.items():
+        dest = target / name
+        if not dest.exists() or dest.stat().st_size != src.stat().st_size:
+            shutil.copy2(src, dest)
+    manifest.write_text(json.dumps(sorted(wanted)), encoding="utf-8")
+    return len(wanted)
 
 
 # ---------------------------------------------------------------- Modrinth
@@ -98,7 +156,7 @@ def _save_version_file(version, folder, progress):
 
 
 def install_modrinth(project_id, mc_version, loader, game_dir, progress=None, kind="mod",
-                     with_dependencies=True, seen=None, depth=0):
+                     with_dependencies=True, seen=None, depth=0, mods_target=None):
     if kind in ("mod", "modpack") and loader:
         loaders = [loader]
     elif kind == "datapack":
@@ -112,18 +170,24 @@ def install_modrinth(project_id, mc_version, loader, game_dir, progress=None, ki
     if not versions:
         raise core.LauncherError("No file for this Minecraft version / loader")
     chosen = versions[0]
-    folder = Path(game_dir) / INSTALL_DIRS.get(kind, "mods")
+    if kind == "mod" and mods_target:
+        folder = Path(mods_target)
+    else:
+        folder = Path(game_dir) / INSTALL_DIRS.get(kind, "mods")
     dest = _save_version_file(chosen, folder, progress)
     if with_dependencies and kind == "mod":
         _install_dependencies(chosen, mc_version, loader, game_dir, progress,
-                              seen if seen is not None else {project_id}, depth)
+                              seen if seen is not None else {project_id}, depth,
+                              mods_target)
     return dest
 
 
-def _install_dependencies(version, mc_version, loader, game_dir, progress, seen, depth):
+def _install_dependencies(version, mc_version, loader, game_dir, progress, seen, depth,
+                          mods_target=None):
     """Install required Modrinth dependencies (bounded to avoid loops)."""
     if depth >= 2:
         return
+    folder = Path(mods_target) if mods_target else Path(game_dir) / "mods"
     for dep in version.get("dependencies", []):
         if dep.get("dependency_type") != "required":
             continue
@@ -134,20 +198,22 @@ def _install_dependencies(version, mc_version, loader, game_dir, progress, seen,
         try:
             if dep.get("version_id"):
                 dep_version = _get_json(f"{MODRINTH}/version/{dep['version_id']}")
-                _save_version_file(dep_version, Path(game_dir) / "mods", progress)
+                _save_version_file(dep_version, folder, progress)
             else:
                 install_modrinth(project, mc_version, loader, game_dir, progress,
-                                 "mod", True, seen, depth + 1)
+                                 "mod", True, seen, depth + 1, mods_target)
         except core.LauncherError:
             continue
 
 
-def install_optimization_pack(mc_version, loader, game_dir, progress=None, log=print):
+def install_optimization_pack(mc_version, loader, game_dir, progress=None, log=print,
+                              mods_target=None):
     """Install the usual FPS mods; skips ones without a compatible file."""
     installed, failed = [], []
     for slug in OPTIMIZATION_MODS:
         try:
-            dest = install_modrinth(slug, mc_version, loader, game_dir, progress)
+            dest = install_modrinth(slug, mc_version, loader, game_dir, progress,
+                                    mods_target=mods_target)
             installed.append(dest.name)
             log(f"Installed {dest.name}")
         except Exception as exc:

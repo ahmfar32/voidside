@@ -50,6 +50,7 @@ class App(ctk.CTk):
 
         self.fonts = theme.fonts()
         self.data_dir = DATA
+        self.mods_root = DATA / "mods"
         self.log_file = DATA / "logs" / time.strftime("launcher-%Y%m%d-%H%M%S.log")
         self.cfg = self._load_config()
         geometry = self.cfg.get("geometry") or ""
@@ -107,6 +108,8 @@ class App(ctk.CTk):
         self.current_page = "dashboard"
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(1, weight=1)
+        mods.migrate_shared_mods(self.mods_root, self.version_var.get(),
+                                 self.game_dir_var.get())
         self._build_sidebar()
         self._build_content()
         self.show_page("dashboard")
@@ -468,6 +471,9 @@ class App(ctk.CTk):
         try:
             DATA.mkdir(parents=True, exist_ok=True)
             self.log(f"--- Preparing {entry['id']} ---")
+            active_mods = mods.sync_to_game(self.mods_root, entry["id"], game_dir)
+            if active_mods:
+                self.log(f"Mods for {entry['id']}: {active_mods} enabled")
             data = core.version_data(entry, DATA)
             needed = core.required_java(data, DATA)
             java_path, major = java.find_java(HERE, java_setting or None)
@@ -628,6 +634,10 @@ class App(ctk.CTk):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def instance_mods_dir(self, version_id=None):
+        return mods.instance_mods_dir(self.mods_root,
+                                      version_id or self.version_var.get())
+
     def local_skin_path(self, name=None):
         name = (name or self.account_var.get()).strip() or "Player"
         safe = "".join(c for c in name if c.isalnum() or c in "-_") or "Player"
@@ -664,13 +674,14 @@ class App(ctk.CTk):
         mc = mods.mc_version_from(self.version_var.get())
         game_dir = self.game_dir_var.get()
         name = self.account_var.get()
+        instance = self.instance_mods_dir()
         self.toast("Installing CustomSkinLoader…")
 
         def work():
             try:
                 for slug in ("customskinloader", "fabric-api"):
                     path = mods.install_modrinth(slug, mc, "fabric", game_dir,
-                                                self.progress)
+                                                self.progress, mods_target=instance)
                     self.log(f"Installed {path.name}")
                 local = self.local_skin_path(name)
                 if local.exists():
