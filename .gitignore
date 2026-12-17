@@ -13,5 +13,4 @@ build/
 dist/
 *.spec
 
-# download bundles (published as GitHub Releases)
-docs/downloads/
+# download bundles are committed so GitHub Pages can serve them
