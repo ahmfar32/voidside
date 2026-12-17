@@ -165,15 +165,28 @@ def play_bar(app, parent):
         text_color="white", corner_radius=28, height=54, width=220)
     app.play_btn.pack(padx=4, pady=4)
 
+    pulse = {"step": 0, "hover": False}
+    shades = (theme.RED_GLOW, theme.blend(theme.RED_GLOW, theme.RED, 0.45))
+
     def enter(_event=None):
+        pulse["hover"] = True
         glow.configure(fg_color=theme.RED_HOVER)
 
     def leave(_event=None):
+        pulse["hover"] = False
         glow.configure(fg_color=theme.RED_GLOW)
 
     for widget in (app.play_btn, glow):
         widget.bind("<Enter>", enter)
         widget.bind("<Leave>", leave)
+
+    def breathe():
+        if app.current_page == "dashboard" and not pulse["hover"]:
+            pulse["step"] = (pulse["step"] + 1) % len(shades)
+            glow.configure(fg_color=shades[pulse["step"]])
+        app.after(1500, breathe)
+
+    app.after(1500, breathe)
 
     app.progress_bar = ctk.CTkProgressBar(bar, height=5, corner_radius=3,
                                          progress_color=theme.RED,

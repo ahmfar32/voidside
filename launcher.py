@@ -193,6 +193,30 @@ class App(ctk.CTk):
                       text_color=theme.MUTED, font=ctk.CTkFont(theme.FONT, 22),
                       command=self.open_instance_dialog).grid(row=row, column=0, pady=3)
         row += 1
+
+        self.side_instances = ctk.CTkFrame(side, fg_color="transparent")
+        self.side_instances.grid(row=row, column=0, pady=(4, 0))
+        row += 1
+
+        def refresh_side_instances():
+            for child in self.side_instances.winfo_children():
+                child.destroy()
+            options = self.version_options()
+            if options == ["Loading…"]:
+                return
+            for index, version_id in enumerate(options[:3]):
+                canvas = tk.Canvas(self.side_instances, width=30, height=32,
+                                   bg=theme.SIDEBAR, highlightthickness=0,
+                                   cursor="hand2")
+                kind = ("grass", "stone", "diamond")[index % 3]
+                theme.draw_cube(canvas, 15, 5, 19, kind, seed=index)
+                canvas.pack(pady=1)
+                canvas.bind("<Button-1>",
+                            lambda _e, v=version_id: self.version_var.set(v))
+
+        self.refresh_side_instances = refresh_side_instances
+        refresh_side_instances()
+
         side.grid_rowconfigure(row, weight=1)
         row += 1
 
@@ -209,8 +233,19 @@ class App(ctk.CTk):
                             fg_color="transparent", hover_color=theme.SURFACE,
                             command=lambda k=key: self.show_page(k))
         btn.grid(row=row, column=0, pady=3)
+        btn.bind("<Enter>", lambda _e, k=key: self._hover_nav(k, True))
+        btn.bind("<Leave>", lambda _e, k=key: self._hover_nav(k, False))
         self.nav_buttons[key] = btn
         self.nav_icons[key] = icon_name
+
+    def _hover_nav(self, key, inside):
+        if key == self.current_page:
+            return
+        btn = self.nav_buttons.get(key)
+        if btn is None:
+            return
+        btn.configure(image=theme.icon_image(self.nav_icons[key], (22, 22),
+                                             "white" if inside else theme.MUTED))
 
     def _separator(self, parent, row):
         ctk.CTkFrame(parent, height=1, width=32, fg_color=theme.BORDER
@@ -224,8 +259,9 @@ class App(ctk.CTk):
         self._content = content
 
         ctk.CTkLabel(content, textvariable=self.toast_var, font=self.fonts["small"],
-                     text_color=theme.BLUE, anchor="w", height=18
-                     ).grid(row=1, column=0, sticky="ew")
+                     text_color="white", fg_color=theme.BLUE_DIM, corner_radius=9,
+                     anchor="w", height=24
+                     ).grid(row=1, column=0, sticky="ew", pady=(2, 0))
 
         self._builders = {
             "dashboard": dashboard.build, "versions": library.versions,
@@ -363,6 +399,8 @@ class App(ctk.CTk):
             self.refresh_library()
         if hasattr(self, "refresh_instances"):
             self.refresh_instances()
+        if hasattr(self, "refresh_side_instances"):
+            self.refresh_side_instances()
         self.play_status_var.set(f"{len(options)} versions available")
 
     def entry_for(self, version_id):
@@ -712,6 +750,8 @@ class App(ctk.CTk):
             self.refresh_library()
         if hasattr(self, "refresh_instances"):
             self.refresh_instances()
+        if hasattr(self, "refresh_side_instances"):
+            self.refresh_side_instances()
         self.toast(f"Deleted {version_id}")
 
     def create_instance(self, name, version_id, loader, launch_after=False):
@@ -746,6 +786,8 @@ class App(ctk.CTk):
             self.refresh_library()
         if hasattr(self, "refresh_instances"):
             self.refresh_instances()
+        if hasattr(self, "refresh_side_instances"):
+            self.refresh_side_instances()
         self.toast(f"Instance ready: {name or entry['id']}")
         if launch_after:
             self.on_play()

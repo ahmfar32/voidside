@@ -7,7 +7,7 @@ import customtkinter as ctk
 import servers_view
 import theme
 
-VERSION = "2.1"
+VERSION = "2.2"
 
 
 def build(app, page):
