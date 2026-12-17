@@ -550,7 +550,8 @@ class App(ctk.CTk):
                       fg_color=theme.RED_DIM, hover_color=theme.RED,
                       text_color=theme.RED_HOVER,
                       command=self.diagnose_crash).pack(side="right", padx=(0, 6))
-        self.log_text = ctk.CTkTextbox(win, fg_color="#0b0b0e", text_color="#cfcfd6",
+        self.log_text = ctk.CTkTextbox(win, fg_color=theme.CONSOLE_BG,
+                                      text_color=theme.TEXT_SOFT,
                                       font=("Consolas", 11), corner_radius=10,
                                       wrap="word")
         self.log_text.pack(fill="both", expand=True, padx=14, pady=(8, 14))

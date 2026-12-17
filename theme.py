@@ -1,6 +1,7 @@
 """Visual identity for VoidSide: palette, fonts and canvas painting."""
 import math
 import random
+import sys
 import tkinter as tk
 from pathlib import Path
 
@@ -10,26 +11,54 @@ from PIL import Image, ImageDraw, ImageFont
 ASSETS = Path(__file__).resolve().parent / "assets"
 
 # ---------------------------------------------------------------- palette
-BG = "#0B0B1E"          # near-black app background
-SIDEBAR = "#060608"     # thin black rail
-SURFACE = "#141418"     # cards
-SURFACE_2 = "#1C1C22"   # inputs / raised panels
-BORDER = "#2A2A32"
-TEXT = "#F2F2F5"
-MUTED = "#9B9BA5"
+BG = "#090A18"           # near-black indigo background
+SIDEBAR = "#05060D"      # thin black rail
+SURFACE = "#11131F"      # cards
+SURFACE_2 = "#191C2D"    # inputs / raised panels
+SURFACE_3 = "#222640"    # hover / highest surface
+BORDER = "#2A2E47"
 
-GLASS = "#151A27"        # card surface: blends with the gradient like frosted glass
-GLASS_BORDER = "#2B3348"
+TEXT = "#F4F5FA"
+TEXT_SOFT = "#C9CCDC"
+MUTED = "#9EA3BA"
+FAINT = "#6B7090"
 
-RED = "#FF3B30"         # fiery red (primary actions)
+GLASS = "#12141F"        # card surface: blends with the gradient like frosted glass
+GLASS_BORDER = "#2A2E47"
+GLASS_HOVER = "#1B1E30"
+
+RED = "#FF3B30"          # fiery red (primary actions)
 RED_HOVER = "#FF5C53"
-RED_GLOW = "#5E1815"    # halo behind the play button
+RED_PRESS = "#D92A22"
+RED_GLOW = "#5E1815"     # halo behind the play button
 RED_DIM = "#2E1311"
-BLUE = "#3B82F6"        # electric blue (selection / interactive)
-BLUE_HOVER = "#60A5FA"
-BLUE_DIM = "#122546"
+BLUE = "#4C8DFF"         # electric blue (selection / interactive)
+BLUE_HOVER = "#74A8FF"
+BLUE_PRESS = "#2C6BE0"
+BLUE_DIM = "#16224A"
 
-FONT = "Segoe UI"
+GREEN = "#3DDC84"
+GREEN_DIM = "#0E3A22"
+AMBER = "#FFB020"
+AMBER_DIM = "#3A2A0C"
+
+CONSOLE_BG = "#080910"
+
+# shape language
+RADIUS_CARD = 18
+RADIUS_CONTROL = 12
+RADIUS_CHIP = 8
+
+# fonts (per-OS fallback)
+if sys.platform == "win32":
+    FONT = "Segoe UI"
+    MONO = "Consolas"
+elif sys.platform == "darwin":
+    FONT = "Helvetica Neue"
+    MONO = "Menlo"
+else:
+    FONT = "DejaVu Sans"
+    MONO = "DejaVu Sans Mono"
 
 # ---------------------------------------------------------------- google icons
 ICON_FONT_FILE = ASSETS / "fonts" / "VoidSideIcons.otf"
@@ -74,29 +103,30 @@ def icon_image(name, size=(22, 22), color=None):
     key = (name, tuple(size), color)
     if key not in _ICON_CACHE:
         glyph = icon(name)
-        image = Image.new("RGBA", size, (0, 0, 0, 0))
+        render = (size[0] * 2, size[1] * 2)
+        image = Image.new("RGBA", render, (0, 0, 0, 0))
         draw = ImageDraw.Draw(image)
         try:
-            font = ImageFont.truetype(str(ICON_FONT_FILE), int(size[1] * 1.15))
+            font = ImageFont.truetype(str(ICON_FONT_FILE), int(render[1] * 1.1))
         except OSError:
             font = ImageFont.load_default()
         left, top, right, bottom = draw.textbbox((0, 0), glyph, font=font)
-        draw.text(((size[0] - (right - left)) / 2 - left,
-                   (size[1] - (bottom - top)) / 2 - top), glyph, font=font, fill=color)
+        draw.text(((render[0] - (right - left)) / 2 - left,
+                   (render[1] - (bottom - top)) / 2 - top), glyph, font=font, fill=color)
         _ICON_CACHE[key] = ctk.CTkImage(light_image=image, dark_image=image, size=size)
     return _ICON_CACHE[key]
 
 
 def fonts():
     return {
-        "hero": ctk.CTkFont(FONT, 34, "bold"),
-        "h1": ctk.CTkFont(FONT, 20, "bold"),
-        "h2": ctk.CTkFont(FONT, 14, "bold"),
-        "body": ctk.CTkFont(FONT, 12),
-        "small": ctk.CTkFont(FONT, 10),
-        "tiny": ctk.CTkFont(FONT, 9, "bold"),
-        "icon": ctk.CTkFont(ICON_FONT, 19),
-        "mono": ctk.CTkFont("Consolas", 10),
+        "hero": ctk.CTkFont(FONT, 36, "bold"),
+        "h1": ctk.CTkFont(FONT, 22, "bold"),
+        "h2": ctk.CTkFont(FONT, 15, "bold"),
+        "body": ctk.CTkFont(FONT, 13),
+        "small": ctk.CTkFont(FONT, 11),
+        "tiny": ctk.CTkFont(FONT, 10, "bold"),
+        "icon": ctk.CTkFont(ICON_FONT, 20),
+        "mono": ctk.CTkFont(MONO, 11),
     }
 
 
@@ -111,6 +141,65 @@ def card(master, **kw):
 def badge(master, text, color=BLUE, dim=BLUE_DIM, font=None):
     return ctk.CTkLabel(master, text=f" {text} ", fg_color=dim, text_color=color,
                         corner_radius=6, font=font, height=22)
+
+
+def _button(master, text, command, fg, hover, text_color, **kw):
+    opts = dict(font=fonts()["small"], height=32, corner_radius=RADIUS_CONTROL,
+                fg_color=fg, hover_color=hover, text_color=text_color,
+                command=command)
+    opts.update(kw)
+    return ctk.CTkButton(master, text=text, **opts)
+
+
+def primary_button(master, text, command=None, **kw):
+    return _button(master, text, command, RED, RED_HOVER, "white", **kw)
+
+
+def secondary_button(master, text, command=None, **kw):
+    return _button(master, text, command, BLUE_DIM, BLUE, BLUE_HOVER, **kw)
+
+
+def ghost_button(master, text, command=None, **kw):
+    return _button(master, text, command, "transparent", SURFACE_3, TEXT_SOFT, **kw)
+
+
+def entry(master, placeholder="", textvariable=None, **kw):
+    opts = dict(font=fonts()["body"], height=34, fg_color=SURFACE_2,
+                border_color=BORDER, border_width=1, text_color=TEXT,
+                placeholder_text=placeholder)
+    if textvariable is not None:
+        opts["textvariable"] = textvariable
+    opts.update(kw)
+    return ctk.CTkEntry(master, **opts)
+
+
+def hoverable_card(master, **kw):
+    opts = dict(fg_color=GLASS, corner_radius=RADIUS_CARD, border_width=1,
+                border_color=GLASS_BORDER)
+    opts.update(kw)
+    card = ctk.CTkFrame(master, **opts)
+    card.bind("<Enter>", lambda _e: card.configure(fg_color=GLASS_HOVER))
+    card.bind("<Leave>", lambda _e: card.configure(fg_color=opts["fg_color"]))
+    return card
+
+
+def status_badge(master, kind, text=None, font=None):
+    colors = {"ok": (GREEN, GREEN_DIM), "warn": (AMBER, AMBER_DIM),
+              "error": (RED_HOVER, RED_DIM), "info": (BLUE_HOVER, BLUE_DIM)}
+    fg, bg = colors.get(kind, colors["info"])
+    return ctk.CTkLabel(master, text=f" {text or kind.upper()} ", fg_color=bg,
+                        text_color=fg, corner_radius=RADIUS_CHIP, font=font,
+                        height=22)
+
+
+def ping_kind(ms):
+    if ms is None:
+        return "error"
+    if ms < 80:
+        return "ok"
+    if ms < 200:
+        return "warn"
+    return "error"
 
 
 _LOGO_CACHE = {}
@@ -216,24 +305,32 @@ def paint_hero(canvas, width, height, phase=0.0):
           min(width, height) * 0.30, RED)
 
     rnd = random.Random(7)
-    for _ in range(70):
+    for index in range(70):
         x, y = rnd.randrange(width), rnd.randrange(max(height * 2 // 3, 2))
-        size = rnd.choice((1, 1, 2))
-        shade = rnd.choice(("#1c2a47", "#2a3d66", "#3d548a", "#4f6aa5"))
+        base = rnd.choice((1, 1, 2))
+        twinkle = 0.5 + 0.5 * math.sin(phase * 1.5 + index)
+        shade = blend("#141C33", "#5C6E9E", twinkle)
+        size = base + (1 if twinkle > 0.75 else 0)
         canvas.create_rectangle(x, y, x + size, y + size, fill=shade, outline="")
 
-    # glowing moon
+    # pixel moon
     cx, cy, radius = width * 0.82, height * 0.26, max(14, min(26, width // 40))
     _glow(canvas, cx, cy, radius * 6, "#7fa7ff")
-    canvas.create_oval(cx - radius, cy - radius, cx + radius, cy + radius,
-                       fill="#dfe9ff", outline="")
+    cell = max(3, radius // 4)
+    pattern = ("..####..", ".######.", "########", "########",
+               "########", "########", ".######.", "..####..")
+    ox, oy = cx - cell * 4, cy - cell * 4
+    for row, line in enumerate(pattern):
+        for col, char in enumerate(line):
+            if char == "#":
+                canvas.create_rectangle(ox + col * cell, oy + row * cell,
+                                        ox + (col + 1) * cell, oy + (row + 1) * cell,
+                                        fill="#dfe9ff", outline="")
 
-    # layered blocky silhouettes
-    layers = [(0, 0.72, "#0a1122"), (0.28, 0.64, "#0b1529"), (0.55, 0.70, "#0a1122"),
-              (0.78, 0.60, "#0c1830")]
-    for start, level, color in layers:
-        x = start * width
-        canvas.create_rectangle(x, level * height, width, height, fill=color, outline="")
+    # three stepped blocky ridges
+    for level, color, step in ((0.74, "#0A1122", 0.14), (0.66, "#0B1529", 0.2),
+                               (0.58, "#0C1830", 0.27)):
+        _stepped_ridge(canvas, width, height, level, color, step)
     canvas.create_rectangle(0, 0.82 * height, width, height, fill="#070b16", outline="")
     # blocky trees
     for tx, scale in ((width * 0.12, 1.0), (width * 0.24, 0.7), (width * 0.7, 0.8)):
@@ -244,6 +341,18 @@ def paint_hero(canvas, width, height, phase=0.0):
                                 ty - 16 * scale, fill="#0d1424", outline="")
         canvas.create_rectangle(tx - 6 * scale, ty - 42 * scale, tx + trunk + 6 * scale,
                                 ty - 30 * scale, fill="#0e1729", outline="")
+
+
+def _stepped_ridge(canvas, width, height, level, color, step):
+    block = max(8, int(width * step))
+    base = height * level
+    x, index = 0, 0
+    while x < width:
+        stair = ((index * 5) % 4) * height * 0.025
+        canvas.create_rectangle(x, base - stair, x + block, height,
+                                fill=color, outline="")
+        x += block
+        index += 1
 
 
 def draw_logo(canvas, x, y, size):
@@ -268,7 +377,7 @@ CUBE_PALETTES = {
 
 
 def draw_cube(canvas, cx, cy, size, kind="grass", seed=0):
-    """Simple isometric Minecraft-style block on a canvas."""
+    """Isometric Minecraft-style block with pixel speckle and edge highlight."""
     top, side, dark = CUBE_PALETTES.get(kind, CUBE_PALETTES["stone"])
     half, quarter = size / 2, size / 4
     canvas.create_polygon(cx, cy, cx + half, cy + quarter, cx, cy + half,
@@ -277,3 +386,20 @@ def draw_cube(canvas, cx, cy, size, kind="grass", seed=0):
                           cx - half, cy + quarter + half, fill=side, outline="")
     canvas.create_polygon(cx + half, cy + quarter, cx, cy + half, cx, cy + size,
                           cx + half, cy + quarter + half, fill=dark, outline="")
+
+    rnd = random.Random(seed)
+    speck = max(1.0, size * 0.09)
+    for _ in range(4):  # top-face speckles
+        px = cx + (rnd.random() - 0.5) * size * 0.55
+        py = cy + abs(px - cx) * 0.5 + rnd.random() * size * 0.2
+        canvas.create_rectangle(px, py, px + speck, py + speck,
+                                fill=blend(top, "#000000", 0.18), outline="")
+    for _ in range(2):  # left-face speckles
+        px = cx - half + rnd.random() * half * 0.8
+        py = cy + quarter + abs(px - cx) * 0.5 + rnd.random() * size * 0.4
+        canvas.create_rectangle(px, py, px + speck, py + speck,
+                                fill=blend(side, "#000000", 0.18), outline="")
+    canvas.create_line(cx - half, cy + quarter, cx, cy + half,
+                       fill=blend(top, "#FFFFFF", 0.3))
+    canvas.create_line(cx, cy + half, cx + half, cy + quarter,
+                       fill=blend(top, "#000000", 0.25))
