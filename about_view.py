@@ -27,7 +27,7 @@ def build(app, page):
                  ).pack(side="left")
     text = ctk.CTkFrame(row, fg_color="transparent")
     text.pack(side="left", padx=14)
-    ctk.CTkLabel(text, text="VoidSide Launcher", font=app.fonts["h1"],
+    ctk.CTkLabel(text, text="VoxelSpire Launcher", font=app.fonts["h1"],
                  text_color=theme.TEXT, anchor="w").pack(fill="x")
     ctk.CTkLabel(text, text=f"Version {VERSION} · Minecraft Java launcher",
                  font=app.fonts["small"], text_color=theme.MUTED,

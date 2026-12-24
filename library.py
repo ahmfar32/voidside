@@ -19,9 +19,8 @@ def _page_title(app, page, title, subtitle, action=None, action_command=None):
     ctk.CTkLabel(text, text=subtitle, font=app.fonts["body"], text_color=theme.MUTED,
                  anchor="w").pack(fill="x")
     if action:
-        ctk.CTkButton(head, text=action, command=action_command, font=app.fonts["h2"],
-                      fg_color=theme.RED, hover_color=theme.RED_HOVER, corner_radius=10,
-                      height=38).pack(side="right", padx=(12, 0))
+        theme.primary_button(head, action, command=action_command, height=34
+                             ).pack(side="right", padx=(12, 0))
 
 
 # ---------------------------------------------------------------- versions
@@ -111,21 +110,16 @@ def _fill_versions(app, rows, query, kind):
                      font=app.fonts["small"], text_color=theme.MUTED,
                      anchor="w").pack(fill="x")
 
-        ctk.CTkButton(row, text="▶ Play", width=80, height=30, corner_radius=8,
-                      font=app.fonts["small"], fg_color=theme.RED,
-                      hover_color=theme.RED_HOVER,
-                      command=lambda v=vid: app.play_version(v)).pack(side="right")
-        ctk.CTkButton(row, text="Select", width=70, height=30, corner_radius=8,
-                      font=app.fonts["small"], fg_color=theme.BLUE_DIM,
-                      hover_color=theme.BLUE, text_color=theme.BLUE_HOVER,
-                      command=lambda v=vid: app.version_var.set(v)
-                      ).pack(side="right", padx=8)
+        theme.primary_button(row, "▶ Play", command=lambda v=vid: app.play_version(v),
+                             width=80, height=30).pack(side="right")
+        theme.secondary_button(row, "Select",
+                               command=lambda v=vid: app.version_var.set(v),
+                               width=70, height=30).pack(side="right", padx=8)
         if vid in app.local_profiles:
-            ctk.CTkButton(row, text="✕", width=30, height=30, corner_radius=8,
-                          font=app.fonts["small"], fg_color="transparent",
-                          hover_color=theme.RED_DIM, text_color=theme.MUTED,
-                          command=lambda v=vid: app.delete_profile(v)
-                          ).pack(side="right", padx=(8, 0))
+            theme.ghost_button(row, "✕", command=lambda v=vid: app.delete_profile(v),
+                               width=30, height=30, text_color=theme.RED_HOVER,
+                               hover_color=theme.RED_DIM
+                               ).pack(side="right", padx=(8, 0))
     if len(items) > 60:
         ctk.CTkLabel(rows, text=f"Showing 60 of {len(items)} - use the search to narrow "
                      "down.", font=app.fonts["tiny"], text_color=theme.MUTED).pack(pady=10)
@@ -174,7 +168,8 @@ def skins(app, page):
         skin_path.set(str(existing))
     app.skin_path_var = skin_path
     app.skin_canvas = canvas
-    app.refresh_skin = lambda: _draw_skin(canvas, skin_path.get(), model.get())
+    app.refresh_skin = lambda: _draw_skin(canvas, skin_path.get(), model.get(),
+                                          app.cape_path_var.get())
     skin_path.trace_add("write", lambda *_: app.refresh_skin())
     entry_row = ctk.CTkFrame(options, fg_color="transparent")
     entry_row.pack(fill="x", padx=16)
@@ -186,18 +181,61 @@ def skins(app, page):
                   font=app.fonts["small"], fg_color=theme.SURFACE_2,
                   hover_color=theme.BORDER, text_color=theme.TEXT,
                   command=lambda: _pick_skin(skin_path)).pack(side="left", padx=(6, 0))
-    ctk.CTkButton(options, text="Upload skin", font=app.fonts["h2"], height=38,
-                  fg_color=theme.RED, hover_color=theme.RED_HOVER, corner_radius=10,
-                  command=lambda: app.upload_skin(skin_path.get(), model.get().lower())
-                  ).pack(fill="x", padx=16, pady=(10, 8))
-    ctk.CTkButton(options, text="Install skin mod (Fabric)", font=app.fonts["body"],
-                  height=34, corner_radius=10, fg_color=theme.BLUE_DIM,
-                  hover_color=theme.BLUE, text_color=theme.BLUE_HOVER,
-                  command=app.install_skin_mod).pack(fill="x", padx=16, pady=(0, 4))
-    ctk.CTkButton(options, text="Publish skin to our server", font=app.fonts["body"],
-                  height=34, corner_radius=10, fg_color=theme.SURFACE_2,
-                  hover_color=theme.BORDER, text_color=theme.TEXT,
-                  command=app.publish_skin).pack(fill="x", padx=16, pady=(0, 4))
+    theme.primary_button(options, "Upload skin",
+                         command=lambda: app.upload_skin(skin_path.get(), model.get().lower())
+                         ).pack(fill="x", padx=16, pady=(10, 8))
+    theme.secondary_button(options, "Install skin mod (Fabric)",
+                           command=app.install_skin_mod
+                           ).pack(fill="x", padx=16, pady=(0, 4))
+    theme.ghost_button(options, "Publish skin to our server",
+                       command=app.publish_skin
+                       ).pack(fill="x", padx=16, pady=(0, 4))
+    ctk.CTkLabel(options, text="Cape (كيب)", font=app.fonts["h2"],
+                 text_color=theme.TEXT, anchor="w").pack(fill="x", padx=16, pady=(12, 6))
+    cape_path = tk.StringVar()
+    existing_cape = app.local_cape_path()
+    if existing_cape.exists():
+        cape_path.set(str(existing_cape))
+    app.cape_path_var = cape_path
+    cape_row = ctk.CTkFrame(options, fg_color="transparent")
+    cape_row.pack(fill="x", padx=16)
+    theme.entry(cape_row, placeholder="Choose a cape PNG (64×32)…",
+                textvariable=cape_path).pack(side="left", fill="x", expand=True)
+    theme.ghost_button(cape_row, "Browse",
+                       command=lambda: _pick_cape(cape_path), width=68
+                       ).pack(side="left", padx=(6, 0))
+    cape_actions = ctk.CTkFrame(options, fg_color="transparent")
+    cape_actions.pack(fill="x", padx=16, pady=(6, 0))
+    theme.secondary_button(cape_actions, "Set cape",
+                           command=lambda: app.set_cape(cape_path.get())
+                           ).pack(side="left", padx=(0, 6))
+    theme.ghost_button(cape_actions, "Remove",
+                       command=app.clear_cape, text_color=theme.RED_HOVER,
+                       hover_color=theme.RED_DIM).pack(side="left")
+    cape_list = ctk.CTkFrame(options, fg_color="transparent")
+    cape_list.pack(fill="x", padx=16, pady=(4, 0))
+
+    def refresh_cape_list():
+        for child in cape_list.winfo_children():
+            child.destroy()
+        capes = skinlib.list_capes(app.data_dir / "skins")
+        if not capes:
+            return
+        for file in capes[:6]:
+            row = ctk.CTkFrame(cape_list, fg_color=theme.SURFACE_2,
+                               corner_radius=theme.RADIUS_CHIP)
+            row.pack(fill="x", pady=2)
+            ctk.CTkLabel(row, text=file.stem, font=app.fonts["small"],
+                         text_color=theme.TEXT, anchor="w").pack(side="left",
+                                                                padx=10, pady=3)
+            theme.ghost_button(row, "Use", width=44, height=22,
+                               command=lambda p=file: app.set_cape(p)
+                               ).pack(side="right", padx=4)
+
+    app.refresh_cape_list = refresh_cape_list
+    refresh_cape_list()
+    cape_path.trace_add("write", lambda *_: app.refresh_skin())
+
     ctk.CTkLabel(options, text="Look up a player", font=app.fonts["h2"],
                  text_color=theme.TEXT, anchor="w").pack(fill="x", padx=16, pady=(10, 6))
     lookup_row = ctk.CTkFrame(options, fg_color="transparent")
@@ -206,11 +244,9 @@ def skins(app, page):
                              fg_color=theme.SURFACE_2, border_color=theme.BORDER,
                              text_color=theme.TEXT, font=app.fonts["body"])
     name_entry.pack(side="left", fill="x", expand=True)
-    ctk.CTkButton(lookup_row, text="Find", width=60, height=30, corner_radius=8,
-                  font=app.fonts["small"], fg_color=theme.BLUE,
-                  hover_color=theme.BLUE_HOVER,
-                  command=lambda: app.lookup_skin(name_entry.get())
-                  ).pack(side="left", padx=(6, 0))
+    theme.secondary_button(lookup_row, "Find",
+                           command=lambda: app.lookup_skin(name_entry.get()),
+                           width=60).pack(side="left", padx=(6, 0))
 
     ctk.CTkLabel(options, text="Skin library", font=app.fonts["h2"],
                  text_color=theme.TEXT, anchor="w").pack(fill="x", padx=16, pady=(12, 6))
@@ -249,13 +285,19 @@ def skins(app, page):
                  anchor="w").pack(fill="x", padx=16, pady=12)
 
 
+def _pick_cape(variable):
+    path = filedialog.askopenfilename(filetypes=[("PNG image", "*.png")])
+    if path:
+        variable.set(path)
+
+
 def _pick_skin(variable):
     path = filedialog.askopenfilename(filetypes=[("PNG image", "*.png")])
     if path:
         variable.set(path)
 
 
-def _draw_skin(canvas, skin_path="", model="Classic"):
+def _draw_skin(canvas, skin_path="", model="Classic", cape_path=""):
     canvas.delete("all")
     width, height = canvas.winfo_width(), canvas.winfo_height()
     if width < 20 or height < 20:
@@ -265,6 +307,22 @@ def _draw_skin(canvas, skin_path="", model="Classic"):
     oy = height // 2 - 12 * scale
     canvas.create_oval(ox - 2 * scale, oy + 24 * scale, ox + 18 * scale,
                        oy + 26 * scale, fill="#0b0b0f", outline="")
+
+    if cape_path:
+        try:
+            cape = PilImage.open(cape_path).convert("RGBA")
+            cw, ch = cape.width // 64, cape.height // 32
+            for j in range(ch):
+                for i in range(cw):
+                    r, g, b, a = cape.getpixel((i * 64 + cw // 2, j * 32 + ch // 2))
+                    if a == 0:
+                        continue
+                    canvas.create_rectangle(
+                        ox + (i - 1) * scale, oy + (8 + j) * scale,
+                        ox + i * scale, oy + (9 + j) * scale,
+                        fill="#%02x%02x%02x" % (r, g, b), outline="")
+        except OSError:
+            pass
 
     image = None
     if skin_path:

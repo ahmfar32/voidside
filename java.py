@@ -100,7 +100,7 @@ def download_java(dest_dir, progress=None, major=21):
     jre.mkdir(parents=True, exist_ok=True)
     archive = dest_dir / f"jre{major}.zip"
     url = ADOPTIUM.format(major=major)
-    req = urllib.request.Request(url, headers={"User-Agent": "VoidSide/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "VoxelSpire/1.0"})
     with urllib.request.urlopen(req, timeout=120) as r, open(archive, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         done = 0

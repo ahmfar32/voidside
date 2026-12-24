@@ -1,7 +1,8 @@
-"""VoidSide Launcher - main window and launch engine wiring."""
+"""VoxelSpire Launcher - main window and launch engine wiring."""
 import json
 import queue
 import re
+import sys
 import threading
 import time
 import tkinter as tk
@@ -18,6 +19,7 @@ import core
 import crash_dialog
 import dashboard
 import diagnostics
+import dialogs
 import instance_dialog
 import java
 import library
@@ -35,17 +37,41 @@ DATA = HERE / "data"
 CONFIG = HERE / "config.json"
 ACCOUNT = HERE / "account.json"
 
+NAV_LABELS = {"dashboard": "Home", "versions": "Versions", "servers": "Servers",
+              "mods": "Mods", "skins": "Skins", "settings": "Settings",
+              "about": "About"}
+NAV_ORDER = ["dashboard", "versions", "servers", "mods", "skins",
+             "settings", "about"]
+TOAST_COLORS = {
+    "info": (theme.BLUE_HOVER, theme.BLUE_DIM),
+    "ok": (theme.GREEN, theme.GREEN_DIM),
+    "warn": (theme.AMBER, theme.AMBER_DIM),
+    "error": (theme.RED_HOVER, theme.RED_DIM),
+}
+
+
+def _enable_dpi_awareness():
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except (AttributeError, OSError):
+            pass
+
+
+_enable_dpi_awareness()
+
 
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.title("VoidSide Launcher")
+        self.title("VoxelSpire Launcher")
         try:
             self.iconbitmap(str(HERE / "icon.ico"))
         except tk.TclError:
             pass
         self.geometry("1240x780")
-        self.minsize(1040, 660)
+        self.minsize(1000, 640)
         self.configure(fg_color=theme.BG)
 
         self.fonts = theme.fonts()
@@ -106,6 +132,8 @@ class App(ctk.CTk):
         self.pages = {}
         self.nav_buttons = {}
         self.nav_icons = {}
+        self.nav_bars = {}
+        self.toast_stack = []
         self.current_page = "dashboard"
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(1, weight=1)
@@ -117,6 +145,8 @@ class App(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.bind("<Control-Return>", lambda _e: self.on_play())
         self.bind("<F5>", lambda _e: self.reload_versions(force=True))
+        for index, key in enumerate(NAV_ORDER, start=1):
+            self.bind(f"<Control-{index}>", lambda _e, k=key: self.show_page(k))
         self.after(60, self._drain_ui)
         self.after(120, self._tick_progress)
         self.after(200, self.reload_versions)
@@ -193,10 +223,11 @@ class App(ctk.CTk):
             self._separator(side, row)
             row += 1
 
-        ctk.CTkButton(side, text="+", width=44, height=44, corner_radius=14,
-                      fg_color="transparent", hover_color=theme.SURFACE,
-                      text_color=theme.MUTED, font=ctk.CTkFont(theme.FONT, 22),
-                      command=self.open_instance_dialog).grid(row=row, column=0, pady=3)
+        add_btn = theme.ghost_button(
+            side, "+", command=self.open_instance_dialog, width=44, height=44,
+            font=ctk.CTkFont(theme.FONT, 22), corner_radius=14)
+        add_btn.grid(row=row, column=0, pady=3)
+        dialogs.Tooltip(add_btn, "New instance")
         row += 1
 
         self.side_instances = ctk.CTkFrame(side, fg_color="transparent")
@@ -232,15 +263,23 @@ class App(ctk.CTk):
                      text_color=theme.MUTED).grid(row=row, column=0, pady=(2, 12))
 
     def _nav_button(self, parent, row, key, icon_name):
-        btn = ctk.CTkButton(parent, text="",
+        holder = ctk.CTkFrame(parent, fg_color="transparent", width=78, height=50)
+        holder.grid(row=row, column=0, pady=2)
+        holder.grid_propagate(False)
+        bar = ctk.CTkFrame(holder, width=3, height=26, corner_radius=2,
+                           fg_color="transparent")
+        bar.place(x=0, rely=0.5, anchor="w")
+        btn = ctk.CTkButton(holder, text="",
                             image=theme.icon_image(icon_name, (22, 22)),
                             width=44, height=44, corner_radius=14,
-                            fg_color="transparent", hover_color=theme.SURFACE,
+                            fg_color="transparent", hover_color=theme.SURFACE_3,
                             command=lambda k=key: self.show_page(k))
-        btn.grid(row=row, column=0, pady=3)
+        btn.pack()
         btn.bind("<Enter>", lambda _e, k=key: self._hover_nav(k, True))
         btn.bind("<Leave>", lambda _e, k=key: self._hover_nav(k, False))
+        dialogs.Tooltip(btn, NAV_LABELS[key])
         self.nav_buttons[key] = btn
+        self.nav_bars[key] = bar
         self.nav_icons[key] = icon_name
 
     def _hover_nav(self, key, inside):
@@ -250,7 +289,7 @@ class App(ctk.CTk):
         if btn is None:
             return
         btn.configure(image=theme.icon_image(self.nav_icons[key], (22, 22),
-                                             "white" if inside else theme.MUTED))
+                                             "white" if inside else theme.TEXT))
 
     def _separator(self, parent, row):
         ctk.CTkFrame(parent, height=1, width=32, fg_color=theme.BORDER
@@ -263,10 +302,8 @@ class App(ctk.CTk):
         content.grid_columnconfigure(0, weight=1)
         self._content = content
 
-        ctk.CTkLabel(content, textvariable=self.toast_var, font=self.fonts["small"],
-                     text_color="white", fg_color=theme.BLUE_DIM, corner_radius=9,
-                     anchor="w", height=24
-                     ).grid(row=1, column=0, sticky="ew", pady=(2, 0))
+        self.toast_box = ctk.CTkFrame(content, fg_color="transparent")
+        self.toast_box.grid(row=2, column=0, sticky="ew")
 
         self._builders = {
             "dashboard": dashboard.build, "versions": library.versions,
@@ -298,6 +335,8 @@ class App(ctk.CTk):
             btn.configure(fg_color=theme.BLUE if active else "transparent",
                           image=theme.icon_image(self.nav_icons[key], (22, 22),
                                                  "white" if active else theme.MUTED))
+            self.nav_bars[key].configure(fg_color=theme.RED if active
+                                         else "transparent")
 
     # ------------------------------------------------------------ ui thread
     def ui(self, fn, *args):
@@ -313,15 +352,53 @@ class App(ctk.CTk):
             pass
         self.after(60, self._drain_ui)
 
-    def toast(self, text):
-        self.toast_var.set(text)
-        if self._toast_job:
-            self.after_cancel(self._toast_job)
-        self._toast_job = self.after(4000, lambda: self.toast_var.set(""))
+    def toast(self, text, kind="info"):
+        """Show up to 3 toasts stacked at the bottom with a status color."""
+        color, bg = TOAST_COLORS.get(kind, TOAST_COLORS["info"])
+        item = ctk.CTkLabel(self.toast_box, text=str(text), font=self.fonts["small"],
+                            text_color=color, fg_color=bg,
+                            corner_radius=theme.RADIUS_CHIP, anchor="w", padx=10)
+        item.pack(fill="x", pady=2)
+        self.toast_stack.append(item)
+        while len(self.toast_stack) > 3:
+            stale = self.toast_stack.pop(0)
+            try:
+                stale.destroy()
+            except tk.TclError:
+                pass
+        delay = 6000 if kind == "error" else 3500
+        self.after(delay, lambda widget=item: self._dismiss_toast(widget))
+
+    def _dismiss_toast(self, widget):
+        if widget in self.toast_stack:
+            self.toast_stack.remove(widget)
+        try:
+            widget.destroy()
+        except tk.TclError:
+            pass
+
+    def show_error(self, message, traceback_text=""):
+        """Friendly error toast plus a Copy details button for the traceback."""
+        self.toast(message, "error")
+        if traceback_text:
+            win = ctk.CTkToplevel(self)
+            win.title("Details")
+            win.geometry(f"560x300+{self.winfo_rootx() + 220}+{self.winfo_rooty() + 160}")
+            win.configure(fg_color=theme.SURFACE)
+            win.transient(self)
+            box = ctk.CTkTextbox(win, fg_color=theme.CONSOLE_BG,
+                                text_color=theme.TEXT_SOFT, font=theme.fonts()["mono"])
+            box.pack(fill="both", expand=True, padx=14, pady=(14, 6))
+            box.insert("1.0", traceback_text)
+            box.configure(state="disabled")
+            theme.secondary_button(
+                win, "Copy details",
+                command=lambda: (self.clipboard_clear(),
+                                 self.clipboard_append(traceback_text),
+                                 self.toast("Details copied", "ok"))).pack(pady=(0, 14))
 
     def ask_yes_no(self, title, message):
-        from tkinter import messagebox
-        return messagebox.askyesno(title, message)
+        return dialogs.confirm_dialog(self, title, message, "Confirm", danger=True)
 
     # ------------------------------------------------------------ progress
     def progress(self, done, total):
@@ -338,8 +415,19 @@ class App(ctk.CTk):
         if hasattr(self, "progress_bar"):
             ratio = min(1.0, done / total) if total else 0
             self.progress_bar.set(ratio)
+            color = theme.BLUE
+            if getattr(self, "_progress_done", False):
+                color = theme.GREEN
+            elif getattr(self, "_progress_failed", False):
+                color = theme.RED
+            self.progress_bar.configure(progress_color=color)
             self.progress_var.set(f"{round(ratio * 100)}%" if ratio else "")
         self.after(120, self._tick_progress)
+
+    def _signal_progress(self, ok):
+        self._progress_done = ok
+        self._progress_failed = not ok
+        self.after(1200, lambda: setattr(self, "_progress_done", False))
 
     def set_busy(self, busy):
         self.busy = busy
@@ -698,6 +786,52 @@ class App(ctk.CTk):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def local_cape_path(self, name=None):
+        name = (name or self.account_var.get()).strip() or "Player"
+        safe = "".join(c for c in name if c.isalnum() or c in "-_") or "Player"
+        return DATA / "skins" / "capes" / f"{safe}.png"
+
+    def set_cape(self, path):
+        path = Path(path)
+        if not path.is_file():
+            self.toast("Choose a cape PNG first.", "error")
+            return
+        try:
+            from PIL import Image
+            with Image.open(path) as image:
+                if image.format != "PNG" or image.size not in ((64, 32), (64, 64)):
+                    self.toast("Cape must be a 64×32 or 64×64 PNG.", "error")
+                    return
+        except OSError:
+            self.toast("Invalid PNG file.", "error")
+            return
+        target = self.local_cape_path()
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(path.read_bytes())
+            skins.sync_cape_to_mod(self.game_dir_var.get(),
+                                   self.account_var.get(), target)
+        except OSError as exc:
+            self.toast(f"Could not save cape: {exc}", "error")
+            return
+        if hasattr(self, "cape_path_var"):
+            self.cape_path_var.set(str(target))
+        if hasattr(self, "refresh_cape_list"):
+            self.refresh_cape_list()
+        self.toast(f"Cape saved for {self.account_var.get()}", "ok")
+
+    def clear_cape(self):
+        name = self.account_var.get()
+        for path in (self.local_cape_path(name),
+                     Path(self.game_dir_var.get()) / "CustomSkinLoader"
+                     / "LocalSkin" / "capes" / f"{name}.png"):
+            path.unlink(missing_ok=True)
+        if hasattr(self, "cape_path_var"):
+            self.cape_path_var.set("")
+        if hasattr(self, "refresh_cape_list"):
+            self.refresh_cape_list()
+        self.toast("Cape removed.")
+
     def publish_skin(self):
         server = self.skin_server_var.get().strip()
         if not server:
@@ -868,7 +1002,7 @@ class App(ctk.CTk):
         import platform
         import sys
         lines = [
-            f"VoidSide Launcher {about_view.VERSION}",
+            f"VoxelSpire Launcher {about_view.VERSION}",
             f"OS: {platform.system()} {platform.release()} ({platform.machine()})",
             f"Python: {sys.version.split()[0]}",
             f"Java: {self.java_var.get() or 'not set'}",
@@ -904,7 +1038,7 @@ class App(ctk.CTk):
             return
         if status is not None:
             status.configure(text="Sending…")
-        message = f"**VoidSide feedback**\n{text[:1800]}"
+        message = f"**VoxelSpire feedback**\n{text[:1800]}"
 
         def work():
             try:
@@ -912,7 +1046,7 @@ class App(ctk.CTk):
                 request = urllib.request.Request(
                     webhook, data=payload, headers={
                         "Content-Type": "application/json",
-                        "User-Agent": "VoidSide/1.0"})
+                        "User-Agent": "VoxelSpire/1.0"})
                 with urllib.request.urlopen(request, timeout=20) as response:
                     response.read()
                 if status is not None:

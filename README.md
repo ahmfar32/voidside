@@ -1,4 +1,4 @@
-# VoidSide Launcher
+# VoxelSpire Launcher
 
 لانشر Minecraft Java لويندوز بواجهة عصرية: نسخ، مودات، سكنات، سيرفرات، تحسينات FPS وطبيب كراشات.
 
@@ -8,7 +8,7 @@
 
 - **ويندوز**: [أحدث إصدار](https://github.com/ahmfar32/voidside/releases/latest) — فك الضغط وشغّل `VoidSide-Launcher.exe` (ينزّل Java تلقائيًا لو ناقص).
 - **الموقع**: https://ahmfar32.github.io/voidside/
-- **الموبايل (جافا على أندرويد)**: [دليل VoidSide Mobile](https://ahmfar32.github.io/voidside/mobile.html) — عبر PojavLauncher.
+- **الموبايل (جافا على أندرويد)**: [دليل VoxelSpire Mobile](https://ahmfar32.github.io/voidside/mobile.html) — عبر PojavLauncher.
 
 ## التشغيل من المصدر
 

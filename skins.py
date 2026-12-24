@@ -5,7 +5,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-USER_AGENT = "VoidSide/1.0"
+USER_AGENT = "VoxelSpire/1.0"
 
 
 def _get(url):
@@ -39,6 +39,22 @@ def list_local_skins(dest_dir):
     if not folder.is_dir():
         return []
     return sorted(folder.glob("*.png"), key=lambda p: p.stem.lower())
+
+
+def list_capes(dest_dir):
+    folder = Path(dest_dir) / "capes"
+    if not folder.is_dir():
+        return []
+    return sorted(folder.glob("*.png"), key=lambda p: p.stem.lower())
+
+
+def sync_cape_to_mod(game_dir, name, cape_path):
+    """Copy the player's cape into CustomSkinLoader's LocalSkin/capes folder."""
+    dest = (Path(game_dir) / "CustomSkinLoader" / "LocalSkin" / "capes"
+            / f"{name}.png")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(Path(cape_path).read_bytes())
+    return dest
 
 
 def prioritize_local_skin(game_dir):
@@ -82,8 +98,8 @@ def configure_provider(game_dir, server):
     except (OSError, ValueError):
         return False
     loadlist = [item for item in data.get("loadlist", [])
-                if item.get("name") != "VoidSide"]
-    provider = {"name": "VoidSide", "type": "CustomSkinAPI",
+                if item.get("name") not in ("VoxelSpire", "VoidSide")]
+    provider = {"name": "VoxelSpire", "type": "CustomSkinAPI",
                 "root": server.rstrip("/") + "/"}
     index = next((i for i, item in enumerate(loadlist)
                   if item.get("name") == "LocalSkin"), -1)

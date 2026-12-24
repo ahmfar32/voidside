@@ -13,7 +13,7 @@ def open(app):
         app.login_window.focus()
         return
     win = ctk.CTkToplevel(app)
-    win.title("Sign in · VoidSide")
+    win.title("Sign in · VoxelSpire")
     win.geometry("430x520")
     win.configure(fg_color=theme.BG)
     win.transient(app)
@@ -22,7 +22,7 @@ def open(app):
 
     ctk.CTkLabel(win, text="", image=theme.logo((72, 72)),
                  fg_color="transparent").pack(pady=(26, 4))
-    ctk.CTkLabel(win, text="Sign in to VoidSide", font=app.fonts["h1"],
+    ctk.CTkLabel(win, text="Sign in to VoxelSpire", font=app.fonts["h1"],
                  text_color=theme.TEXT).pack()
     ctk.CTkLabel(win, text="Use your Microsoft account to play online,\n"
                           "or continue offline with a nickname.",

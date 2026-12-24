@@ -1,4 +1,4 @@
-"""Visual identity for VoidSide: palette, fonts and canvas painting."""
+"""Visual identity for VoxelSpire: palette, fonts and canvas painting."""
 import math
 import random
 import sys
@@ -143,9 +143,9 @@ def badge(master, text, color=BLUE, dim=BLUE_DIM, font=None):
                         corner_radius=6, font=font, height=22)
 
 
-def _button(master, text, command, fg, hover, text_color, **kw):
+def _button(master, text, command, fg, hover, color, **kw):
     opts = dict(font=fonts()["small"], height=32, corner_radius=RADIUS_CONTROL,
-                fg_color=fg, hover_color=hover, text_color=text_color,
+                fg_color=fg, hover_color=hover, text_color=color,
                 command=command)
     opts.update(kw)
     return ctk.CTkButton(master, text=text, **opts)
@@ -206,7 +206,7 @@ _LOGO_CACHE = {}
 
 
 def logo(size=(36, 36), name="emblem.png"):
-    """CTkImage of the VoidSide mark from the assets folder (cached)."""
+    """CTkImage of the VoxelSpire mark from the assets folder (cached)."""
     key = (tuple(size), name)
     if key not in _LOGO_CACHE:
         image = Image.open(ASSETS / name)

@@ -23,7 +23,7 @@ class AuthError(Exception):
 
 
 def _post(url, data=None, payload=None, token=None):
-    headers = {"Accept": "application/json", "User-Agent": "VoidSide/1.0"}
+    headers = {"Accept": "application/json", "User-Agent": "VoxelSpire/1.0"}
     body = None
     if payload is not None:
         body = json.dumps(payload).encode()
@@ -158,6 +158,6 @@ def upload_skin(token, image_path, variant="classic"):
         "https://api.minecraftservices.com/minecraft/profile/skins", data=body,
         method="PUT", headers={"Authorization": f"Bearer {token}",
                                "Content-Type": f"multipart/form-data; boundary={boundary}",
-                               "User-Agent": "VoidSide/1.0"})
+                               "User-Agent": "VoxelSpire/1.0"})
     with urllib.request.urlopen(req, timeout=30) as response:
         return json.load(response)

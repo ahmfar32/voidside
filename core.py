@@ -34,7 +34,7 @@ def os_arch():
 
 
 def http_json(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "VoidSide/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "VoxelSpire/1.0"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 
@@ -82,7 +82,7 @@ def download(url, dest, sha1=None, progress=None, size=None, retries=3):
 
 
 def _download_once(url, tmp, progress):
-    req = urllib.request.Request(url, headers={"User-Agent": "VoidSide/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "VoxelSpire/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         done = 0
@@ -375,7 +375,7 @@ def build_command(ctx, java, ram_mb, player_name, uuid, token, game_dir, root, u
 
     variables = {
         "natives_directory": ctx["natives_dir"],
-        "launcher_name": "VoidSide",
+        "launcher_name": "VoxelSpire",
         "launcher_version": "1.0",
         "classpath": classpath,
         "classpath_separator": sep,

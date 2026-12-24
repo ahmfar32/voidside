@@ -1,6 +1,6 @@
 {
-  "name": "VoidSide Launcher",
-  "short_name": "VoidSide",
+  "name": "VoxelSpire Launcher",
+  "short_name": "VoxelSpire",
   "start_url": "index.html",
   "display": "standalone",
   "background_color": "#0B0B1E",
