@@ -834,6 +834,31 @@ class App(ctk.CTk):
             self.refresh_cape_list()
         self.toast("Cape removed.")
 
+    def install_lite_shader(self):
+        """Install the VoxelSpire Lite shader for weak GPUs."""
+        if "fabric" not in self.version_var.get().lower():
+            self.toast("Shaders need a Fabric instance first.", "warn")
+            return
+        mc = mods.mc_version_from(self.version_var.get())
+        folder = self.instance_mods_dir()
+        game_dir = self.game_dir_var.get()
+        self.toast("Installing VoxelSpire Lite shader…")
+
+        def work():
+            try:
+                results = voxel_features.install_lite_shader(
+                    mc, game_dir, folder, self.progress,
+                    log=lambda m: self.ui(self.log, m))
+                self.ui(self.reload_mods)
+                self.ui(self.toast, "VoxelSpire Lite shader installed (" +
+                        ", ".join(results) + ")", "ok")
+                self.ui(self._signal_progress, True)
+            except Exception as exc:
+                self.ui(self.show_error, "Shader install failed", str(exc))
+                self.ui(self._signal_progress, False)
+
+        threading.Thread(target=work, daemon=True).start()
+
     def one_click_setup(self):
         """VoxelSpire-only: apply skin/cape + exclusive pack + skin server."""
         if "fabric" not in self.version_var.get().lower():
@@ -861,6 +886,10 @@ class App(ctk.CTk):
                 installed, skipped, failed = voxel_features.install_pack(
                     mc, game_dir, folder, self.progress,
                     log=lambda m: self.ui(self.log, m))
+                shader = voxel_features.install_lite_shader(
+                    mc, game_dir, folder, self.progress,
+                    log=lambda m: self.ui(self.log, m))
+                self.log(f"VoxelSpire Lite shader: {', '.join(shader)}")
                 self.ui(self.reload_mods)
                 if hasattr(self, "refresh_voxel_pack"):
                     self.ui(self.refresh_voxel_pack)

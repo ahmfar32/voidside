@@ -1,8 +1,11 @@
 """VoxelSpire-only features and exclusive mod pack for launcher users."""
 import json
+import shutil
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
+import core
 import mods
 import skins
 
@@ -17,6 +20,49 @@ VOXEL_PACK = [
     ("entityculling", "Entities"),
     ("customskinloader", "VoxelSkins"),
 ]
+
+SHADER_ASSETS = Path(__file__).resolve().parent / "assets" / "voxelspire-lite"
+
+
+def install_lite_shader(mc_version, game_dir, mod_folder, progress=None, log=print):
+    """Install Iris Shaders + VoxelSpire Lite shaderpack/resource pack."""
+    results = []
+    try:
+        jar = mods.install_modrinth("iris", mc_version, "fabric", game_dir,
+                                   progress, mods_target=mod_folder)
+        results.append(jar.name)
+        log(f"[VoxelSpire] Shader loader: {jar.name}")
+    except Exception as exc:
+        log(f"[VoxelSpire] Iris unavailable for {mc_version}: {exc}")
+
+    rp_dest = Path(game_dir) / "resourcepacks" / "VoxelSpireLite.zip"
+    if SHADER_ASSETS.is_dir() and not rp_dest.exists():
+        import zipfile
+        rp_dest.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(rp_dest, "w", zipfile.ZIP_DEFLATED) as archive:
+            for file in SHADER_ASSETS.rglob("*"):
+                if file.is_file() and "shaderpacks" not in file.parts:
+                    archive.write(file, file.relative_to(SHADER_ASSETS))
+        results.append(rp_dest.name)
+
+    sp_src = SHADER_ASSETS / "shaderpacks" / "VoxelSpireLite"
+    sp_dest = Path(game_dir) / "shaderpacks" / "VoxelSpireLite"
+    if sp_src.is_dir():
+        sp_dest.parent.mkdir(parents=True, exist_ok=True)
+        if sp_dest.exists():
+            shutil.rmtree(sp_dest, ignore_errors=True)
+        shutil.copytree(sp_src, sp_dest, dirs_exist_ok=True)
+        results.append(sp_dest.name)
+    return results
+
+
+def enable_exclusive(app):
+    """Activate launcher-only features on the user's installation."""
+    game_dir = app.game_dir_var.get()
+    skins.configure_provider(game_dir, SKIN_SERVER)
+    if hasattr(app, "skin_server_var"):
+        app.skin_server_var.set(SKIN_SERVER)
+    return True
 
 
 def pack_status(folder):

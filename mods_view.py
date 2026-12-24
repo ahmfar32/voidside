@@ -70,6 +70,9 @@ def build(app, page):
 
     app.refresh_voxel_pack = refresh_status
     app.version_var.trace_add("write", lambda *_: refresh_status())
+    theme.ghost_button(row, "Lite Shader",
+                       command=app.install_lite_shader, width=96
+                       ).pack(side="right", padx=6)
     theme.ghost_button(row, "One-click Setup",
                        command=app.one_click_setup, width=120
                        ).pack(side="right", padx=6)
