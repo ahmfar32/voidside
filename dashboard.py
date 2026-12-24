@@ -35,8 +35,19 @@ def background(app, parent):
     def redraw(_event=None):
         width, height = canvas.winfo_width(), canvas.winfo_height()
         if width > 10 and height > 10:
-            theme.paint_hero(canvas, width, height, state["phase"])
+            image = theme.render_hero_image(width, height, state["phase"])
+            photo = _to_photo(image)
+            canvas.delete("all")
+            canvas.create_image(0, 0, anchor="nw", image=photo)
+            canvas._hero_photo = photo  # keep a reference
             draw_greeting(canvas, app)
+
+    def _to_photo(image):
+        import io
+        from PIL import ImageTk
+        buffer = io.BytesIO()
+        image.save(buffer, format="PNG")
+        return ImageTk.PhotoImage(data=buffer.getvalue())
 
     def tick():
         state["phase"] += 0.45

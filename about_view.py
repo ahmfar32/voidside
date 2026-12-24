@@ -33,6 +33,21 @@ def build(app, page):
                  font=app.fonts["small"], text_color=theme.MUTED,
                  anchor="w").pack(fill="x")
 
+    # exclusive features
+    exclusive = theme.card(page)
+    exclusive.pack(fill="x", pady=(0, 10))
+    ex_row = ctk.CTkFrame(exclusive, fg_color="transparent")
+    ex_row.pack(fill="x", padx=16, pady=14)
+    text = ctk.CTkFrame(ex_row, fg_color="transparent")
+    text.pack(side="left", fill="x", expand=True)
+    ctk.CTkLabel(text, text="✦ VoxelSpire Exclusive", font=app.fonts["h2"],
+                 text_color=theme.TEXT, anchor="w").pack(fill="x")
+    ctk.CTkLabel(text, text="One-click setup: your skin, cape, FPS pack and "
+                 "VoxelSkins server in one go.", font=app.fonts["small"],
+                 text_color=theme.MUTED, anchor="w").pack(fill="x")
+    theme.primary_button(ex_row, "Run Setup", command=app.one_click_setup,
+                         width=110).pack(side="right")
+
     # feedback - the reason this page exists
     feedback = theme.card(page)
     feedback.pack(fill="x", pady=(0, 10))

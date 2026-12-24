@@ -26,6 +26,7 @@ import library
 import login_dialog
 import mods
 import mods_view
+import voxel_features
 import server_ping
 import servers_view
 import settings_view
@@ -139,6 +140,7 @@ class App(ctk.CTk):
         self.grid_columnconfigure(1, weight=1)
         mods.migrate_shared_mods(self.mods_root, self.version_var.get(),
                                  self.game_dir_var.get())
+        voxel_features.enable_exclusive(self)
         self._build_sidebar()
         self._build_content()
         self.show_page("dashboard")
@@ -831,6 +833,78 @@ class App(ctk.CTk):
         if hasattr(self, "refresh_cape_list"):
             self.refresh_cape_list()
         self.toast("Cape removed.")
+
+    def one_click_setup(self):
+        """VoxelSpire-only: apply skin/cape + exclusive pack + skin server."""
+        if "fabric" not in self.version_var.get().lower():
+            self.toast("Select a Fabric instance first, then run VoxelSpire Setup.",
+                       "warn")
+            return
+        self.set_busy(True)
+        self.open_console()
+        self.log("--- VoxelSpire One-Click Setup ---")
+        folder = self.instance_mods_dir()
+        game_dir = self.game_dir_var.get()
+        name = self.account_var.get()
+        skin = self.local_skin_path(name)
+        cape = self.local_cape_path(name)
+
+        def work():
+            try:
+                voxel_features.enable_exclusive(self)
+                if cape.exists():
+                    skins.sync_cape_to_mod(game_dir, name, cape)
+                    self.log(f"Cape ready: {cape.name}")
+                if skin.exists():
+                    self.log(f"Skin ready: {skin.name}")
+                mc = mods.mc_version_from(self.version_var.get())
+                installed, skipped, failed = voxel_features.install_pack(
+                    mc, game_dir, folder, self.progress,
+                    log=lambda m: self.ui(self.log, m))
+                self.ui(self.reload_mods)
+                if hasattr(self, "refresh_voxel_pack"):
+                    self.ui(self.refresh_voxel_pack)
+                message = (f"VoxelSpire Setup done: {len(installed)} installed, "
+                           f"{len(skipped)} ready" +
+                           (f", {len(failed)} skipped" if failed else ""))
+                self.ui(self.toast, message, "ok" if not failed else "warn")
+                self.ui(self._signal_progress, not failed)
+            except Exception as exc:
+                self.ui(self.show_error, "VoxelSpire Setup failed", str(exc))
+                self.ui(self._signal_progress, False)
+            finally:
+                self.ui(self.set_busy, False)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def install_voxel_pack(self, status=None):
+        """Install the VoxelSpire-only pack for the current Fabric instance."""
+        if "fabric" not in self.version_var.get().lower():
+            self.toast("Create a Fabric instance first (+ in the sidebar).", "warn")
+            return
+        mc = mods.mc_version_from(self.version_var.get())
+        folder = self.instance_mods_dir()
+        game_dir = self.game_dir_var.get()
+        if status is not None:
+            status.configure(text="Installing VoxelSpire pack…")
+        self.toast("Installing VoxelSpire exclusive pack…")
+
+        def work():
+            installed, skipped, failed = voxel_features.install_pack(
+                mc, game_dir, folder, self.progress, log=lambda m: self.ui(self.log, m))
+            voxel_features.enable_exclusive(self)
+            self.ui(self.reload_mods)
+            message = f"VoxelSpire pack: {len(installed)} installed"
+            if skipped:
+                message += f", {len(skipped)} already present"
+            if failed:
+                message += f", {len(failed)} skipped"
+            if status is not None:
+                self.ui(status.configure, {"text": message})
+            self.ui(self.toast, message, "ok" if not failed else "warn")
+            self.ui(self._signal_progress, not failed)
+
+        threading.Thread(target=work, daemon=True).start()
 
     def publish_skin(self):
         server = self.skin_server_var.get().strip()

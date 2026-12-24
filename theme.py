@@ -293,6 +293,89 @@ def hero_shade(t, phase=0.0):
     return _sample_stops(hero_stops(phase), min(1.0, max(0.0, t)))
 
 
+_HERO_CACHE = {}
+
+
+def render_hero_image(width, height, phase=0.0):
+    """Render the animated hero to one Pillow image (fast single canvas item)."""
+    from PIL import ImageFilter
+
+    key = (width // 8, height // 8, round(phase, 1))
+    cached = _HERO_CACHE.get(key)
+    if cached is not None:
+        return cached
+    w, h = max(width, 8), max(height, 8)
+    stops = hero_stops(phase)
+    image = Image.new("RGB", (w, h))
+    draw = ImageDraw.Draw(image)
+    bands = 120
+    band_h = max(1, math.ceil(h / bands))
+    for index in range(bands):
+        y = index * band_h
+        if y >= h:
+            break
+        draw.rectangle([0, y, w, min(h, y + band_h)],
+                       fill=_sample_stops(stops, index / max(bands - 1, 1)))
+
+    def aurora(cx, cy, radius, color):
+        glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(glow)
+        r, g, b = hex_rgb(color)
+        gd.ellipse([cx - radius, cy - radius, cx + radius, cy + radius],
+                   fill=(r, g, b, 90))
+        glow = glow.filter(ImageFilter.GaussianBlur(radius * 0.45))
+        return Image.alpha_composite(image.convert("RGBA"), glow).convert("RGB")
+
+    image = aurora(w * (0.74 + 0.03 * math.sin(phase)), h * 0.30,
+                   min(w, h) * 0.34, BLUE)
+    image = aurora(w * (0.16 + 0.03 * math.cos(phase * 0.8)), h * 0.66,
+                   min(w, h) * 0.28, RED)
+    draw = ImageDraw.Draw(image)
+
+    rnd = random.Random(7)
+    for index in range(70):
+        x, y = rnd.randrange(w), rnd.randrange(max(h * 2 // 3, 2))
+        base = rnd.choice((1, 1, 2))
+        twinkle = 0.5 + 0.5 * math.sin(phase * 1.5 + index)
+        shade = blend("#141C33", "#5C6E9E", twinkle)
+        size = base + (1 if twinkle > 0.75 else 0)
+        draw.rectangle([x, y, x + size, y + size], fill=shade)
+
+    cx, cy, radius = w * 0.82, h * 0.26, max(14, min(26, w // 40))
+    cell = max(3, radius // 4)
+    pattern = ("..####..", ".######.", "########", "########",
+               "########", "########", ".######.", "..####..")
+    ox, oy = int(cx - cell * 4), int(cy - cell * 4)
+    for row, line in enumerate(pattern):
+        for col, char in enumerate(line):
+            if char == "#":
+                draw.rectangle([ox + col * cell, oy + row * cell,
+                                ox + (col + 1) * cell, oy + (row + 1) * cell],
+                               fill="#dfe9ff")
+
+    for level, color, step in ((0.74, "#0A1122", 0.14), (0.66, "#0B1529", 0.2),
+                               (0.58, "#0C1830", 0.27)):
+        block = max(8, int(w * step))
+        x, index = 0, 0
+        while x < w:
+            stair = ((index * 5) % 4) * h * 0.025
+            draw.rectangle([x, h * level - stair, x + block, h], fill=color)
+            x += block
+            index += 1
+    draw.rectangle([0, int(0.82 * h), w, h], fill="#070b16")
+    for tx, scale in ((w * 0.12, 1.0), (w * 0.24, 0.7), (w * 0.7, 0.8)):
+        ty = 0.82 * h
+        trunk = max(3, 4 * scale)
+        draw.rectangle([tx, ty - 18 * scale, tx + trunk, ty], fill="#0b0f18")
+        draw.rectangle([tx - 10 * scale, ty - 34 * scale,
+                        tx + trunk + 10 * scale, ty - 16 * scale], fill="#0d1424")
+        draw.rectangle([tx - 6 * scale, ty - 42 * scale,
+                        tx + trunk + 6 * scale, ty - 30 * scale], fill="#0e1729")
+
+    _HERO_CACHE[key] = image
+    return image
+
+
 def paint_hero(canvas, width, height, phase=0.0):
     """Animated multi-shade night sky with aurora glows, moon and blocky hills."""
     canvas.delete("all")

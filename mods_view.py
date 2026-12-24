@@ -49,6 +49,35 @@ def build(app, page):
         frames[name] = frame
     tabs.configure(command=lambda value: frames[value].tkraise())
 
+    # exclusive VoxelSpire pack banner
+    import voxel_features
+    banner = theme.card(page, fg_color=theme.BLUE_DIM, border_color=theme.BLUE)
+    row = ctk.CTkFrame(banner, fg_color="transparent")
+    row.pack(fill="x", padx=14, pady=10)
+    info = ctk.CTkFrame(row, fg_color="transparent")
+    info.pack(side="left", fill="x", expand=True)
+    ctk.CTkLabel(info, text="✦ VoxelSpire Exclusive Pack", font=app.fonts["h2"],
+                 text_color=theme.TEXT, anchor="w").pack(fill="x")
+    status = ctk.CTkLabel(info, text="", font=app.fonts["tiny"],
+                          text_color=theme.BLUE_HOVER, anchor="w")
+    status.pack(fill="x")
+
+    def refresh_status():
+        ready = sum(1 for _, ok in voxel_features.pack_status(app.instance_mods_dir())
+                    if ok)
+        status.configure(text=f"{ready}/{len(voxel_features.VOXEL_PACK)} installed · "
+                         "FPS + VoxelSkins + dependency bundle")
+
+    app.refresh_voxel_pack = refresh_status
+    app.version_var.trace_add("write", lambda *_: refresh_status())
+    theme.ghost_button(row, "One-click Setup",
+                       command=app.one_click_setup, width=120
+                       ).pack(side="right", padx=6)
+    theme.primary_button(row, "Install pack",
+                         command=lambda: app.install_voxel_pack(status)
+                         ).pack(side="right")
+    refresh_status()
+
 
 # ---------------------------------------------------------------- installed
 def _installed(app, frame):
@@ -270,6 +299,8 @@ def _install(app, hit, status, mc, loader, kind):
             path = mods.install_modrinth(hit["project_id"], mc, loader, game_dir,
                                         app.progress, kind, mods_target=instance)
             app.ui(app.reload_mods)
+            if hasattr(app, "refresh_voxel_pack"):
+                app.ui(app.refresh_voxel_pack)
             app.ui(status.configure, {"text": f"Installed {path.name}"})
             hint = HINTS.get(kind)
             app.ui(app.toast, f"Installed {path.name}" + (f" - {hint}" if hint else ""))
