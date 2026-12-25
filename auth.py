@@ -115,7 +115,10 @@ def login_microsoft(device: DeviceCode, on_wait=None, cancelled=lambda: False):
     uhs = xsts["DisplayClaims"]["xui"][0]["uhs"]
     mc = _post(MC_LOGIN_URL, payload={"identityToken": f"XBL3.0 x={uhs};{xsts['Token']}"})
     if "access_token" not in mc:
-        raise AuthError("Minecraft login failed - do you own the game?")
+        raise AuthError(
+            "Minecraft login failed.\n"
+            "Make sure you own Minecraft Java Edition on this Microsoft account.\n"
+            f"Server said: {mc.get('error', 'unknown error')}")
 
     profile = _post(MC_PROFILE_URL, token=mc["access_token"])
     if "id" not in profile:
@@ -161,3 +164,13 @@ def upload_skin(token, image_path, variant="classic"):
                                "User-Agent": "VoxelSpire/1.0"})
     with urllib.request.urlopen(req, timeout=30) as response:
         return json.load(response)
+
+
+def is_token_valid(account):
+    """Return True when the stored token is likely still valid (not expired)."""
+    if not account or account.get("user_type") != "msa":
+        return True  # offline never expires
+    acquired = account.get("token_acquired", 0)
+    expires_in = account.get("token_expires_in", 86400)
+    # treat as expired 5 minutes early for safety
+    return time.time() < acquired + expires_in - 300

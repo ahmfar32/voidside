@@ -35,7 +35,7 @@ def os_arch():
 
 def http_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "VoxelSpire/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:
         return json.load(r)
 
 
@@ -47,7 +47,7 @@ def file_sha1(path):
     return h.hexdigest()
 
 
-def download(url, dest, sha1=None, progress=None, size=None, retries=3):
+def download(url, dest, sha1=None, progress=None, size=None, retries=4):
     """Download url to dest; skip when the existing file already matches.
 
     A known ``size`` is checked first because hashing large jars on every
@@ -78,7 +78,7 @@ def download(url, dest, sha1=None, progress=None, size=None, retries=3):
             tmp.unlink(missing_ok=True)
             if attempt + 1 < retries:
                 time.sleep(1 + attempt)
-    raise LauncherError(f"Download failed for {dest.name}: {last_error}")
+    raise LauncherError(f"Download failed for {dest.name} after {retries} attempts. Check your internet connection. ({last_error})")
 
 
 def _download_once(url, tmp, progress):
@@ -142,7 +142,7 @@ def expand_args(args, variables, features=None):
 
 
 # ---------------------------------------------------------------- versions
-def fetch_version_manifest(cache_path=None, max_age=3600, force=False):
+def fetch_version_manifest(cache_path=None, max_age=21600, force=False):
     """Version manifest, served from a local cache when it is still fresh."""
     if cache_path and not force:
         cache = Path(cache_path)
@@ -280,7 +280,7 @@ def prepare_version(data, root, progress=None, log=print):
         url, path, sha1, size = task
         download(url, path, sha1, progress, size=size)
 
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         list(pool.map(fetch, tasks))
 
     # extract natives (skip META-INF and manifest)
@@ -335,7 +335,7 @@ def prepare_version(data, root, progress=None, log=print):
             if progress:
                 progress(done[0], total)
 
-        with ThreadPoolExecutor(max_workers=8) as pool:
+        with ThreadPoolExecutor(max_workers=16) as pool:
             list(pool.map(work, objects.items()))
 
         if index.get("virtual"):

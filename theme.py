@@ -10,42 +10,47 @@ from PIL import Image, ImageDraw, ImageFont
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 
-# ---------------------------------------------------------------- palette
-BG = "#090A18"           # near-black indigo background
-SIDEBAR = "#05060D"      # thin black rail
-SURFACE = "#11131F"      # cards
-SURFACE_2 = "#191C2D"    # inputs / raised panels
-SURFACE_3 = "#222640"    # hover / highest surface
-BORDER = "#2A2E47"
+# ---------------------------------------------------------------- palette  (VoxelSpire v4 — fire & hype)
+BG = "#0A0800"           # near-black warm void
+SIDEBAR = "#060500"      # ultra-dark warm rail
+SURFACE = "#120E00"      # cards
+SURFACE_2 = "#1C1600"    # inputs / raised panels
+SURFACE_3 = "#272000"    # hover / highest surface
+BORDER = "#3A3010"
 
-TEXT = "#F4F5FA"
-TEXT_SOFT = "#C9CCDC"
-MUTED = "#9EA3BA"
-FAINT = "#6B7090"
+TEXT = "#FFF8F0"
+TEXT_SOFT = "#E8D8B8"
+MUTED = "#A09070"
+FAINT = "#70604A"
 
-GLASS = "#12141F"        # card surface: blends with the gradient like frosted glass
-GLASS_BORDER = "#2A2E47"
-GLASS_HOVER = "#1B1E30"
+GLASS = "#161000"        # card surface
+GLASS_BORDER = "#3A3010"
+GLASS_HOVER = "#201A00"
 
-RED = "#FF3B30"          # fiery red (primary actions)
-RED_HOVER = "#FF5C53"
-RED_PRESS = "#D92A22"
-RED_GLOW = "#5E1815"     # halo behind the play button
-RED_DIM = "#2E1311"
-BLUE = "#4C8DFF"         # electric blue (selection / interactive)
-BLUE_HOVER = "#74A8FF"
-BLUE_PRESS = "#2C6BE0"
-BLUE_DIM = "#16224A"
+RED = "#FF2200"          # blazing red — PLAY
+RED_HOVER = "#FF4422"
+RED_PRESS = "#CC1A00"
+RED_GLOW = "#4A0A00"
+RED_DIM = "#2A0800"
 
-GREEN = "#3DDC84"
-GREEN_DIM = "#0E3A22"
-AMBER = "#FFB020"
-AMBER_DIM = "#3A2A0C"
+BLUE = "#FF6A00"         # fire orange — primary interactive
+BLUE_HOVER = "#FF8C40"
+BLUE_PRESS = "#CC5000"
+BLUE_DIM = "#2A1800"
 
-CONSOLE_BG = "#080910"
+CYAN = "#FFD700"         # gold — accent / active
+CYAN_HOVER = "#FFE566"
+CYAN_DIM = "#2A2000"
+
+GREEN = "#44FF88"
+GREEN_DIM = "#0A2A18"
+AMBER = "#FF9500"
+AMBER_DIM = "#2A1A00"
+
+CONSOLE_BG = "#080600"
 
 # shape language
-RADIUS_CARD = 18
+RADIUS_CARD = 20
 RADIUS_CONTROL = 12
 RADIUS_CHIP = 8
 
@@ -119,26 +124,26 @@ def icon_image(name, size=(22, 22), color=None):
 
 def fonts():
     return {
-        "hero": ctk.CTkFont(FONT, 36, "bold"),
-        "h1": ctk.CTkFont(FONT, 22, "bold"),
-        "h2": ctk.CTkFont(FONT, 15, "bold"),
-        "body": ctk.CTkFont(FONT, 13),
-        "small": ctk.CTkFont(FONT, 11),
+        "hero": ctk.CTkFont(FONT, 38, "bold"),
+        "h1": ctk.CTkFont(FONT, 23, "bold"),
+        "h2": ctk.CTkFont(FONT, 16, "bold"),
+        "body": ctk.CTkFont(FONT, 14),
+        "small": ctk.CTkFont(FONT, 12),
         "tiny": ctk.CTkFont(FONT, 10, "bold"),
         "icon": ctk.CTkFont(ICON_FONT, 20),
-        "mono": ctk.CTkFont(MONO, 11),
+        "mono": ctk.CTkFont(MONO, 12),
     }
 
 
 # ---------------------------------------------------------------- widgets
 def card(master, **kw):
-    opts = dict(fg_color=GLASS, corner_radius=18, border_width=1,
+    opts = dict(fg_color=GLASS, corner_radius=RADIUS_CARD, border_width=1,
                 border_color=GLASS_BORDER)
     opts.update(kw)
     return ctk.CTkFrame(master, **opts)
 
 
-def badge(master, text, color=BLUE, dim=BLUE_DIM, font=None):
+def badge(master, text, color=CYAN, dim=CYAN_DIM, font=None):
     return ctk.CTkLabel(master, text=f" {text} ", fg_color=dim, text_color=color,
                         corner_radius=6, font=font, height=22)
 
@@ -161,6 +166,10 @@ def secondary_button(master, text, command=None, **kw):
 
 def ghost_button(master, text, command=None, **kw):
     return _button(master, text, command, "transparent", SURFACE_3, TEXT_SOFT, **kw)
+
+
+def cyan_button(master, text, command=None, **kw):
+    return _button(master, text, command, CYAN_DIM, CYAN_HOVER, CYAN, **kw)
 
 
 def entry(master, placeholder="", textvariable=None, **kw):
@@ -277,14 +286,14 @@ def _glow(canvas, cx, cy, radius, color, rings=9):
 def hero_stops(phase=0.0):
     wave = math.sin(phase) * 0.05
     return [
-        (0.00, "#05050a"),
-        (0.20, "#0a1430"),
-        (0.38 + wave, "#0d2350"),
-        (0.55, "#13376e"),
-        (0.70, "#173566"),
-        (0.82 - wave, "#2a1244"),
-        (0.92, "#1f1128"),
-        (1.00, "#06060a"),
+        (0.00, "#080500"),
+        (0.15, "#140800"),
+        (0.30 + wave, "#200a00"),
+        (0.45, "#2a0e00"),
+        (0.58, "#1a0a00"),
+        (0.72 - wave, "#300800"),
+        (0.86, "#200600"),
+        (1.00, "#080400"),
     ]
 
 
@@ -327,19 +336,35 @@ def render_hero_image(width, height, phase=0.0):
         return Image.alpha_composite(image.convert("RGBA"), glow).convert("RGB")
 
     image = aurora(w * (0.74 + 0.03 * math.sin(phase)), h * 0.30,
-                   min(w, h) * 0.34, BLUE)
+                   min(w, h) * 0.34, "#FF6A00")
     image = aurora(w * (0.16 + 0.03 * math.cos(phase * 0.8)), h * 0.66,
-                   min(w, h) * 0.28, RED)
+                   min(w, h) * 0.28, "#FFD700")
     draw = ImageDraw.Draw(image)
 
+    # ember sparks rising
     rnd = random.Random(7)
-    for index in range(70):
-        x, y = rnd.randrange(w), rnd.randrange(max(h * 2 // 3, 2))
-        base = rnd.choice((1, 1, 2))
-        twinkle = 0.5 + 0.5 * math.sin(phase * 1.5 + index)
-        shade = blend("#141C33", "#5C6E9E", twinkle)
-        size = base + (1 if twinkle > 0.75 else 0)
-        draw.rectangle([x, y, x + size, y + size], fill=shade)
+    for index in range(90):
+        # drift upward with phase
+        base_x = rnd.randrange(w)
+        base_y = rnd.randrange(max(h, 2))
+        drift_y = (base_y - phase * 18 * (1 + rnd.random())) % h
+        drift_x = base_x + math.sin(phase * 0.7 + index) * 8
+        twinkle = 0.4 + 0.6 * abs(math.sin(phase * 2.1 + index * 0.7))
+        if index < 30:
+            # bright embers — gold/orange
+            r_c = int(255 * twinkle)
+            g_c = int((100 + 115 * twinkle))
+            b_c = 0
+            sz = rnd.choice((1, 2, 2))
+        else:
+            # dim sparks — dark orange
+            r_c = int(120 * twinkle)
+            g_c = int(50 * twinkle)
+            b_c = 0
+            sz = 1
+        shade = "#%02x%02x%02x" % (min(255,r_c), min(255,g_c), b_c)
+        draw.rectangle([int(drift_x), int(drift_y),
+                        int(drift_x)+sz, int(drift_y)+sz], fill=shade)
 
     cx, cy, radius = w * 0.82, h * 0.26, max(14, min(26, w // 40))
     cell = max(3, radius // 4)
@@ -383,18 +408,29 @@ def paint_hero(canvas, width, height, phase=0.0):
 
     # aurora glows drifting slowly with the phase
     _glow(canvas, width * (0.74 + 0.03 * math.sin(phase)), height * 0.30,
-          min(width, height) * 0.38, BLUE)
+          min(width, height) * 0.38, "#FF6A00")
     _glow(canvas, width * (0.16 + 0.03 * math.cos(phase * 0.8)), height * 0.66,
-          min(width, height) * 0.30, RED)
+          min(width, height) * 0.30, "#FFD700")
 
     rnd = random.Random(7)
-    for index in range(70):
-        x, y = rnd.randrange(width), rnd.randrange(max(height * 2 // 3, 2))
-        base = rnd.choice((1, 1, 2))
-        twinkle = 0.5 + 0.5 * math.sin(phase * 1.5 + index)
-        shade = blend("#141C33", "#5C6E9E", twinkle)
-        size = base + (1 if twinkle > 0.75 else 0)
-        canvas.create_rectangle(x, y, x + size, y + size, fill=shade, outline="")
+    for index in range(90):
+        base_x = rnd.randrange(width)
+        base_y = rnd.randrange(max(height, 2))
+        drift_y = (base_y - phase * 18 * (1 + rnd.random())) % height
+        drift_x = base_x + math.sin(phase * 0.7 + index) * 8
+        twinkle = 0.4 + 0.6 * abs(math.sin(phase * 2.1 + index * 0.7))
+        if index < 30:
+            r_c = int(255 * twinkle)
+            g_c = min(255, int(100 + 115 * twinkle))
+            shade = "#%02x%02x%02x" % (r_c, g_c, 0)
+            sz = rnd.choice((1, 2, 2))
+        else:
+            r_c = int(120 * twinkle)
+            g_c = int(50 * twinkle)
+            shade = "#%02x%02x%02x" % (r_c, g_c, 0)
+            sz = 1
+        x0, y0 = int(drift_x), int(drift_y)
+        canvas.create_rectangle(x0, y0, x0+sz, y0+sz, fill=shade, outline="")
 
     # pixel moon
     cx, cy, radius = width * 0.82, height * 0.26, max(14, min(26, width // 40))

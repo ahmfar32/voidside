@@ -7,6 +7,15 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+def _adoptium_url(major):
+    """Build Adoptium download URL for the current architecture."""
+    import platform
+    machine = platform.machine().lower()
+    arch = "aarch64" if machine in ("arm64", "aarch64") else "x64"
+    return (f"https://api.adoptium.net/v3/binary/latest/{major}/ga/windows/{arch}/jre/"
+            "hotspot/normal/eclipse?project=jdk")
+
+# kept for back-compat
 ADOPTIUM = ("https://api.adoptium.net/v3/binary/latest/{major}/ga/windows/x64/jre/"
             "hotspot/normal/eclipse?project=jdk")
 
@@ -99,7 +108,7 @@ def download_java(dest_dir, progress=None, major=21):
     jre = dest_dir / "jre"
     jre.mkdir(parents=True, exist_ok=True)
     archive = dest_dir / f"jre{major}.zip"
-    url = ADOPTIUM.format(major=major)
+    url = _adoptium_url(major)
     req = urllib.request.Request(url, headers={"User-Agent": "VoxelSpire/1.0"})
     with urllib.request.urlopen(req, timeout=120) as r, open(archive, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)

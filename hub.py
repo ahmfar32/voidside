@@ -1,4 +1,4 @@
-"""Content hub, instances and playtime widgets for the dashboard."""
+"""Content hub: instances and playtime for the new dashboard layout."""
 import datetime
 import tkinter as tk
 
@@ -7,107 +7,70 @@ import customtkinter as ctk
 import theme
 
 
-def content_hub(app, parent):
-    wrap = ctk.CTkFrame(parent, fg_color="transparent")
-    wrap.grid(row=2, column=0, sticky="ew", pady=(0, 12))
-    ctk.CTkLabel(wrap, text="Explore", font=app.fonts["h2"], text_color=theme.TEXT,
-                 anchor="w").pack(fill="x", pady=(0, 6))
-    grid = ctk.CTkFrame(wrap, fg_color="transparent")
-    grid.pack(fill="x")
-    for column in range(3):
-        grid.grid_columnconfigure(column, weight=1)
-    cards = (
-        ("Versions", "Every Mojang release plus mod loaders.", "versions",
-         theme.BLUE, theme.BLUE_DIM, "stone"),
-        ("Mods & Packs", "Mods, resource packs and shaders from Modrinth.", "mods",
-         theme.RED, theme.RED_DIM, "diamond"),
-        ("Skins", "Preview your skin or look up any player.", "skins",
-         theme.BLUE, theme.BLUE_DIM, "gold"),
-    )
-    for column, (title, body, target, color, dim, block) in enumerate(cards):
-        _hub_card(app, grid, column, title, body, target, color, dim, block)
-
-
-def _hub_card(app, parent, column, title, body, target, color, dim, block):
-    card = theme.card(parent, corner_radius=14)
-    padx = (0 if column == 0 else 6, 0 if column == 2 else 6)
-    card.grid(row=0, column=column, sticky="nsew", padx=padx)
-
-    art = tk.Canvas(card, height=80, bg=theme.GLASS, highlightthickness=0)
-    art.pack(fill="x", padx=1, pady=(1, 0))
-
-    def paint(_event=None):
-        width = art.winfo_width()
-        if width < 10:
-            return
-        art.delete("all")
-        theme.paint_stops(art, width, 80,
-                          [(0.0, theme.SURFACE), (0.55, dim),
-                           (1.0, theme.blend(dim, color, 0.45))], bands=60)
-        theme.draw_cube(art, width - 42, 24, 34, block, seed=len(title))
-        art.create_rectangle(14, 20, 50, 56, fill=theme.SURFACE_2, outline="")
-        art.create_text(32, 38, text=title[0], fill=color,
-                        font=("Segoe UI", 16, "bold"))
-
-    art.bind("<Configure>", paint)
-
-    text = ctk.CTkFrame(card, fg_color="transparent")
-    text.pack(fill="x", padx=12, pady=(8, 10))
-    ctk.CTkLabel(text, text=title, font=app.fonts["h2"], text_color=theme.TEXT,
-                 anchor="w").pack(fill="x")
-    ctk.CTkLabel(text, text=body, font=app.fonts["tiny"], text_color=theme.MUTED,
-                 anchor="w", justify="left", wraplength=200).pack(fill="x")
-    ctk.CTkButton(text, text="Open", width=60, height=24, corner_radius=8,
-                  font=app.fonts["tiny"], fg_color=theme.SURFACE_2,
-                  hover_color=color, text_color=theme.TEXT,
-                  command=lambda: app.show_page(target)).pack(anchor="w", pady=(8, 0))
-
-
 def bottom(app, parent):
     row = ctk.CTkFrame(parent, fg_color="transparent")
-    row.grid(row=3, column=0, sticky="nsew", pady=(0, 12))
-    row.grid_columnconfigure(0, weight=1)
-    row.grid_columnconfigure(1, weight=1)
+    row.grid(row=3, column=0, sticky="nsew", pady=(0, 14))
+    row.grid_columnconfigure(0, weight=3)
+    row.grid_columnconfigure(1, weight=2)
     row.grid_rowconfigure(0, weight=1)
     instances(app, row)
     playtime(app, row)
 
 
 def instances(app, parent):
-    card = theme.card(parent)
-    card.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
-    ctk.CTkLabel(card, text="Your Instances", font=app.fonts["h2"],
-                 text_color=theme.TEXT, anchor="w").pack(fill="x", padx=14, pady=(12, 4))
+    card = theme.card(parent, corner_radius=16)
+    card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+    card.grid_columnconfigure(0, weight=1)
+
+    head = ctk.CTkFrame(card, fg_color="transparent")
+    head.pack(fill="x", padx=16, pady=(14, 6))
+    ctk.CTkLabel(head, text="Recent Instances", font=app.fonts["h2"],
+                 text_color=theme.TEXT, anchor="w").pack(side="left")
+    ctk.CTkButton(head, text="Browse All", width=80, height=26, corner_radius=8,
+                  font=app.fonts["tiny"], fg_color=theme.SURFACE_2,
+                  hover_color=theme.CYAN_DIM, text_color=theme.MUTED,
+                  command=lambda: app.show_page("versions")).pack(side="right")
+
     listing = ctk.CTkFrame(card, fg_color="transparent")
-    listing.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+    listing.pack(fill="both", expand=True, padx=12, pady=(0, 12))
 
     def refresh():
         for child in listing.winfo_children():
             child.destroy()
-        options = app.version_options()[:4]
-        if options == ["Loading…"]:
-            ctk.CTkLabel(listing, text="Loading…", font=app.fonts["small"],
-                         text_color=theme.MUTED).pack(pady=12)
+        options = app.version_options()[:5]
+        if options == ["Loading\u2026"]:
+            ctk.CTkLabel(listing, text="Loading\u2026", font=app.fonts["small"],
+                         text_color=theme.MUTED).pack(pady=14)
             return
         for rank, vid in enumerate(options, start=1):
-            row = ctk.CTkFrame(listing, fg_color=theme.SURFACE_2, corner_radius=10)
-            row.pack(fill="x", pady=2)
-            icon = tk.Canvas(row, width=26, height=28, bg=theme.SURFACE_2,
+            row = ctk.CTkFrame(listing, fg_color=theme.SURFACE_2, corner_radius=10,
+                               height=44)
+            row.pack(fill="x", pady=3)
+            row.pack_propagate(False)
+
+            # rank badge
+            ctk.CTkLabel(row, text=f"{rank}", font=app.fonts["tiny"],
+                         text_color=theme.MUTED, width=24,
+                         fg_color="transparent").pack(side="left", padx=(10, 0))
+
+            icon = tk.Canvas(row, width=28, height=30, bg=theme.SURFACE_2,
                              highlightthickness=0)
-            theme.draw_cube(icon, 13, 4, 16, "grass" if rank % 2 else "stone", seed=rank)
-            icon.pack(side="left", padx=(8, 6))
-            ctk.CTkLabel(row, text=vid[:26], font=app.fonts["small"],
-                         text_color=theme.TEXT, anchor="w").pack(side="left", fill="x",
-                                                                expand=True)
+            kind = ["grass", "stone", "diamond", "gold", "emerald"][rank % 5]
+            theme.draw_cube(icon, 14, 5, 17, kind, seed=rank)
+            icon.pack(side="left", padx=(4, 8))
+
+            ctk.CTkLabel(row, text=vid[:30], font=app.fonts["small"],
+                         text_color=theme.TEXT, anchor="w").pack(
+                             side="left", fill="x", expand=True)
+
             fabric = "fabric" in vid.lower()
-            theme.badge(row, "Fabric" if fabric else "Vanilla",
-                        theme.BLUE if fabric else theme.MUTED,
-                        theme.BLUE_DIM if fabric else theme.SURFACE,
-                        app.fonts["tiny"]).pack(side="left")
-            ctk.CTkLabel(row, text=f"#{rank}", font=app.fonts["tiny"],
-                         text_color=theme.MUTED).pack(side="right", padx=8)
-            row.bind("<Button-1>", lambda _e, v=vid: app.version_var.set(v))
-            for child in row.winfo_children():
+            lbl = "Fabric" if fabric else "Vanilla"
+            clr = theme.CYAN if fabric else theme.MUTED
+            dim = theme.CYAN_DIM if fabric else theme.SURFACE
+            theme.badge(row, lbl, clr, dim, app.fonts["tiny"]).pack(
+                side="right", padx=(4, 10))
+
+            for child in (row,) + tuple(row.winfo_children()):
                 child.bind("<Button-1>", lambda _e, v=vid: app.version_var.set(v))
 
     app.refresh_instances = refresh
@@ -115,40 +78,54 @@ def instances(app, parent):
 
 
 def playtime(app, parent):
-    card = theme.card(parent)
-    card.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+    card = theme.card(parent, corner_radius=16)
+    card.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
+
     head = ctk.CTkFrame(card, fg_color="transparent")
-    head.pack(fill="x", padx=14, pady=(12, 0))
-    total = ctk.CTkLabel(head, text="0m", font=ctk.CTkFont(theme.FONT, 24, "bold"),
-                        text_color=theme.TEXT)
-    total.pack(side="left")
-    ctk.CTkLabel(head, text="Last 7 days", font=app.fonts["small"],
-                 text_color=theme.MUTED).pack(side="left", padx=10, pady=(10, 0))
-    chart = tk.Canvas(card, height=80, bg=theme.GLASS, highlightthickness=0)
-    chart.pack(fill="both", expand=True, padx=14, pady=(4, 12))
+    head.pack(fill="x", padx=16, pady=(14, 4))
+    total_lbl = ctk.CTkLabel(head, text="0m",
+                              font=ctk.CTkFont(theme.FONT, 26, "bold"),
+                              text_color=theme.TEXT)
+    total_lbl.pack(side="left")
+    ctk.CTkLabel(head, text="last 7 days", font=app.fonts["small"],
+                 text_color=theme.MUTED).pack(side="left", padx=(10, 0), pady=(8, 0))
+
+    chart = tk.Canvas(card, height=90, bg=theme.GLASS, highlightthickness=0)
+    chart.pack(fill="both", expand=True, padx=14, pady=(4, 14))
 
     def refresh(_event=None):
         today = datetime.date.today()
-        days = [today - datetime.timedelta(days=offset) for offset in range(6, -1, -1)]
+        days = [today - datetime.timedelta(days=d) for d in range(6, -1, -1)]
         stats = app.cfg.get("playtime", {})
-        values = [stats.get(day.isoformat(), 0) for day in days]
-        hours, minutes = divmod(sum(values) // 60, 60)
-        total.configure(text=f"{hours}h {minutes}m" if hours else f"{minutes}m")
-        width, height = chart.winfo_width(), chart.winfo_height()
-        if width < 20 or height < 20:
+        values = [stats.get(d.isoformat(), 0) for d in days]
+        hours, mins = divmod(sum(values) // 60, 60)
+        total_lbl.configure(
+            text=f"{hours}h {mins}m" if hours else f"{mins}m")
+        w, h = chart.winfo_width(), chart.winfo_height()
+        if w < 20 or h < 20:
             return
         chart.delete("all")
         peak = max(values) or 1
-        slot = width / 7
-        for index, (day, value) in enumerate(zip(days, values)):
-            bar_h = max(4, (height - 22) * value / peak)
-            x = index * slot + slot * 0.22
-            chart.create_rectangle(x, height - 16 - bar_h, x + slot * 0.56,
-                                   height - 16,
-                                   fill=theme.RED if index == 6 else theme.BLUE,
-                                   outline="")
-            chart.create_text(x + slot * 0.28, height - 6, text=day.strftime("%a"),
-                              fill=theme.MUTED, font=("Segoe UI", 7))
+        slot = w / 7
+        bar_w = max(4, slot * 0.52)
+        for i, (day, val) in enumerate(zip(days, values)):
+            bar_h = max(4, (h - 26) * val / peak)
+            x = i * slot + (slot - bar_w) / 2
+            is_today = i == 6
+            fill = theme.CYAN if is_today else theme.blend(theme.BLUE, theme.CYAN, 0.3)
+            # draw rounded bar via rectangle
+            chart.create_rectangle(
+                x, h - 20 - bar_h, x + bar_w, h - 20,
+                fill=fill, outline="", width=0)
+            # today highlight dot
+            if is_today:
+                cx = x + bar_w / 2
+                chart.create_oval(cx - 3, h - 24 - bar_h,
+                                  cx + 3, h - 18 - bar_h,
+                                  fill=theme.CYAN, outline="")
+            chart.create_text(x + bar_w / 2, h - 8, text=day.strftime("%a"),
+                              fill=theme.MUTED if not is_today else theme.CYAN,
+                              font=("Segoe UI", 7))
 
     app.refresh_playtime = refresh
     chart.bind("<Configure>", refresh)

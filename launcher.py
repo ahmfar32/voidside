@@ -71,8 +71,8 @@ class App(ctk.CTk):
             self.iconbitmap(str(HERE / "icon.ico"))
         except tk.TclError:
             pass
-        self.geometry("1240x780")
-        self.minsize(1000, 640)
+        self.geometry("1280x800")
+        self.minsize(1040, 660)
         self.configure(fg_color=theme.BG)
 
         self.fonts = theme.fonts()
@@ -137,6 +137,8 @@ class App(ctk.CTk):
         self.toast_stack = []
         self.current_page = "dashboard"
         self.grid_rowconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
+        self.grid_columnconfigure(0, minsize=200)
         self.grid_columnconfigure(1, weight=1)
         mods.migrate_shared_mods(self.mods_root, self.version_var.get(),
                                  self.game_dir_var.get())
@@ -149,9 +151,9 @@ class App(ctk.CTk):
         self.bind("<F5>", lambda _e: self.reload_versions(force=True))
         for index, key in enumerate(NAV_ORDER, start=1):
             self.bind(f"<Control-{index}>", lambda _e, k=key: self.show_page(k))
-        self.after(60, self._drain_ui)
-        self.after(120, self._tick_progress)
-        self.after(200, self.reload_versions)
+        self.after(80, self._drain_ui)
+        self.after(150, self._tick_progress)
+        self.after(800, self.reload_versions)
 
     # ------------------------------------------------------------ config
     def _load_config(self):
@@ -205,81 +207,78 @@ class App(ctk.CTk):
 
     # ------------------------------------------------------------ layout
     def _build_sidebar(self):
-        side = ctk.CTkFrame(self, fg_color=theme.SIDEBAR, corner_radius=0, width=78)
+        side = ctk.CTkFrame(self, fg_color=theme.SIDEBAR, corner_radius=0, width=200)
         side.grid(row=0, column=0, sticky="ns")
         side.grid_propagate(False)
         side.grid_columnconfigure(0, weight=1)
 
-        logo = ctk.CTkLabel(side, text="", image=theme.logo((34, 34)),
-                            fg_color=theme.SURFACE, corner_radius=13,
-                            width=46, height=46)
-        logo.grid(row=0, column=0, pady=(18, 12))
+        brand = ctk.CTkFrame(side, fg_color="transparent")
+        brand.grid(row=0, column=0, sticky="ew", padx=16, pady=(20, 14))
+        ctk.CTkLabel(brand, text="", image=theme.logo((30, 30)),
+                     fg_color="transparent").pack(side="left")
+        txt = ctk.CTkFrame(brand, fg_color="transparent")
+        txt.pack(side="left", padx=(10, 0))
+        ctk.CTkLabel(txt, text="VoxelSpire", font=self.fonts["h2"],
+                     text_color=theme.CYAN, anchor="w").pack(fill="x")
+        ctk.CTkLabel(txt, text=f"v{about_view.VERSION}", font=self.fonts["tiny"],
+                     text_color=theme.MUTED, anchor="w").pack(fill="x")
 
-        row = 1
-        for group in ((("dashboard", "home"), ("versions", "games"),
-                       ("servers", "servers")),
-                      (("mods", "mods"), ("skins", "skins"))):
-            for key, glyph in group:
-                self._nav_button(side, row, key, glyph)
+        ctk.CTkFrame(side, height=1, fg_color=theme.BORDER).grid(
+            row=1, column=0, sticky="ew", padx=16, pady=(0, 8))
+
+        nav_groups = [
+            [("dashboard", "home", "Home"),
+             ("versions", "games", "Versions"),
+             ("servers", "servers", "Servers")],
+            [("mods", "mods", "Mods"),
+             ("skins", "skins", "Skins")],
+        ]
+        row = 2
+        for group in nav_groups:
+            for key, glyph, label in group:
+                self._nav_button(side, row, key, glyph, label)
                 row += 1
-            self._separator(side, row)
+            ctk.CTkFrame(side, height=1, fg_color=theme.BORDER).grid(
+                row=row, column=0, sticky="ew", padx=16, pady=5)
             row += 1
 
-        add_btn = theme.ghost_button(
-            side, "+", command=self.open_instance_dialog, width=44, height=44,
-            font=ctk.CTkFont(theme.FONT, 22), corner_radius=14)
-        add_btn.grid(row=row, column=0, pady=3)
-        dialogs.Tooltip(add_btn, "New instance")
+        add_btn = ctk.CTkButton(
+            side, text="+ New Instance", height=36, corner_radius=10,
+            font=self.fonts["small"], fg_color=theme.SURFACE_2,
+            hover_color=theme.CYAN_DIM, text_color=theme.MUTED,
+            border_width=1, border_color=theme.BORDER,
+            command=self.open_instance_dialog)
+        add_btn.grid(row=row, column=0, padx=14, pady=4, sticky="ew")
         row += 1
-
-        self.side_instances = ctk.CTkFrame(side, fg_color="transparent")
-        self.side_instances.grid(row=row, column=0, pady=(4, 0))
-        row += 1
-
-        def refresh_side_instances():
-            for child in self.side_instances.winfo_children():
-                child.destroy()
-            options = self.version_options()
-            if options == ["Loading…"]:
-                return
-            for index, version_id in enumerate(options[:3]):
-                canvas = tk.Canvas(self.side_instances, width=30, height=32,
-                                   bg=theme.SIDEBAR, highlightthickness=0,
-                                   cursor="hand2")
-                kind = ("grass", "stone", "diamond")[index % 3]
-                theme.draw_cube(canvas, 15, 5, 19, kind, seed=index)
-                canvas.pack(pady=1)
-                canvas.bind("<Button-1>",
-                            lambda _e, v=version_id: self.version_var.set(v))
-
-        self.refresh_side_instances = refresh_side_instances
-        refresh_side_instances()
 
         side.grid_rowconfigure(row, weight=1)
         row += 1
 
-        for key, glyph in (("settings", "settings"), ("about", "info")):
-            self._nav_button(side, row, key, glyph)
+        for key, glyph, label in (("settings", "settings", "Settings"),
+                                   ("about", "info", "About")):
+            self._nav_button(side, row, key, glyph, label)
             row += 1
-        ctk.CTkLabel(side, text=f"v{about_view.VERSION}", font=self.fonts["tiny"],
-                     text_color=theme.MUTED).grid(row=row, column=0, pady=(2, 12))
 
-    def _nav_button(self, parent, row, key, icon_name):
-        holder = ctk.CTkFrame(parent, fg_color="transparent", width=78, height=50)
-        holder.grid(row=row, column=0, pady=2)
+    def _nav_button(self, parent, row, key, icon_name, label=""):
+        holder = ctk.CTkFrame(parent, fg_color="transparent", height=42)
+        holder.grid(row=row, column=0, sticky="ew", padx=8, pady=1)
         holder.grid_propagate(False)
-        bar = ctk.CTkFrame(holder, width=3, height=26, corner_radius=2,
+        holder.grid_columnconfigure(0, weight=1)
+
+        bar = ctk.CTkFrame(holder, width=3, height=28, corner_radius=2,
                            fg_color="transparent")
         bar.place(x=0, rely=0.5, anchor="w")
-        btn = ctk.CTkButton(holder, text="",
-                            image=theme.icon_image(icon_name, (22, 22)),
-                            width=44, height=44, corner_radius=14,
-                            fg_color="transparent", hover_color=theme.SURFACE_3,
-                            command=lambda k=key: self.show_page(k))
-        btn.pack()
+
+        btn = ctk.CTkButton(
+            holder, text=f"  {label}", image=theme.icon_image(icon_name, (18, 18)),
+            compound="left", anchor="w", width=180, height=38, corner_radius=10,
+            font=self.fonts["small"], fg_color="transparent",
+            hover_color=theme.SURFACE_2, text_color=theme.MUTED,
+            command=lambda k=key: self.show_page(k))
+        btn.grid(row=0, column=0, sticky="ew", padx=(4, 0))
         btn.bind("<Enter>", lambda _e, k=key: self._hover_nav(k, True))
         btn.bind("<Leave>", lambda _e, k=key: self._hover_nav(k, False))
-        dialogs.Tooltip(btn, NAV_LABELS[key])
+
         self.nav_buttons[key] = btn
         self.nav_bars[key] = bar
         self.nav_icons[key] = icon_name
@@ -290,22 +289,27 @@ class App(ctk.CTk):
         btn = self.nav_buttons.get(key)
         if btn is None:
             return
-        btn.configure(image=theme.icon_image(self.nav_icons[key], (22, 22),
-                                             "white" if inside else theme.TEXT))
+        btn.configure(
+            text_color=theme.CYAN_HOVER if inside else theme.MUTED,
+            image=theme.icon_image(self.nav_icons[key], (18, 18),
+                                   theme.CYAN_HOVER if inside else theme.MUTED))
 
     def _separator(self, parent, row):
-        ctk.CTkFrame(parent, height=1, width=32, fg_color=theme.BORDER
-                     ).grid(row=row, column=0, pady=5)
+        ctk.CTkFrame(parent, height=1, fg_color=theme.BORDER
+                     ).grid(row=row, column=0, sticky="ew", padx=16, pady=5)
 
     def _build_content(self):
         content = ctk.CTkFrame(self, fg_color="transparent")
-        content.grid(row=0, column=1, sticky="nsew", padx=(20, 22), pady=18)
+        content.grid(row=0, column=1, sticky="nsew", padx=(20, 22), pady=(18, 6))
         content.grid_rowconfigure(0, weight=1)
         content.grid_columnconfigure(0, weight=1)
         self._content = content
 
         self.toast_box = ctk.CTkFrame(content, fg_color="transparent")
         self.toast_box.grid(row=2, column=0, sticky="ew")
+
+        # ad banner — always visible at the bottom of every page
+        self._build_ad_banner(content)
 
         self._builders = {
             "dashboard": dashboard.build, "versions": library.versions,
@@ -315,6 +319,102 @@ class App(ctk.CTk):
         }
         self._built = set()
         self._ensure_page("dashboard")
+
+    def _build_ad_banner(self, parent):
+        """Rotating ad banner shown at the bottom of every page."""
+        ADS = [
+            {
+                "title": "Host Your Own Server Free",
+                "body": "Mightycraft — instant setup, DDoS protection, no credit card.",
+                "cta": "Get Free Server",
+                "url_attr": "discord_var",
+                "url_override": "https://mightycraft.ahmfar32.workers.dev/",
+                "color": theme.CYAN,
+                "dim": theme.CYAN_DIM,
+                "block": "emerald",
+            },
+            {
+                "title": "Join the VoxelSpire Discord",
+                "body": "Chat with the community, get support and share your builds.",
+                "cta": "Join Discord",
+                "url_attr": "discord_var",
+                "url_override": None,
+                "color": theme.BLUE,
+                "dim": theme.BLUE_DIM,
+                "block": "diamond",
+            },
+            {
+                "title": "Watch on YouTube",
+                "body": "Tutorials, mod reviews and Minecraft news by MightMess.",
+                "cta": "Watch Now",
+                "url_attr": "youtube_var",
+                "url_override": None,
+                "color": theme.RED,
+                "dim": theme.RED_DIM,
+                "block": "redstone",
+            },
+        ]
+
+        banner = ctk.CTkFrame(parent, fg_color=theme.SURFACE_2,
+                              corner_radius=0, height=52)
+        banner.grid(row=3, column=0, sticky="ew", pady=(4, 6))
+        banner.grid_propagate(False)
+        banner.grid_columnconfigure(1, weight=1)
+
+        # left colored stripe
+        stripe = ctk.CTkFrame(banner, width=5, corner_radius=0,
+                              fg_color=theme.CYAN)
+        stripe.grid(row=0, column=0, sticky="ns")
+
+        # block icon
+        import tkinter as tk
+        icon_canvas = tk.Canvas(banner, width=34, height=36,
+                                bg=theme.SURFACE_2, highlightthickness=0)
+        icon_canvas.grid(row=0, column=1, padx=(12, 8), sticky="w")
+
+        text_frame = ctk.CTkFrame(banner, fg_color="transparent")
+        text_frame.grid(row=0, column=2, sticky="ew")
+        parent.grid_columnconfigure(2, weight=1)
+
+        title_lbl = ctk.CTkLabel(text_frame, text="", font=self.fonts["small"],
+                                 text_color=theme.TEXT, anchor="w")
+        title_lbl.pack(fill="x")
+        body_lbl = ctk.CTkLabel(text_frame, text="", font=self.fonts["tiny"],
+                                text_color=theme.MUTED, anchor="w")
+        body_lbl.pack(fill="x")
+
+        cta_btn = ctk.CTkButton(banner, text="", width=120, height=32,
+                                corner_radius=8, font=self.fonts["small"],
+                                fg_color=theme.CYAN_DIM, hover_color=theme.CYAN,
+                                text_color=theme.CYAN)
+        cta_btn.grid(row=0, column=3, padx=(8, 16), sticky="e")
+
+        # close / dismiss dot
+        ctk.CTkLabel(banner, text="\u00d7", font=self.fonts["body"],
+                     text_color=theme.MUTED, cursor="hand2",
+                     fg_color="transparent").grid(row=0, column=4, padx=(0, 10))
+
+        state = {"idx": 0}
+
+        def rotate():
+            ad = ADS[state["idx"] % len(ADS)]
+            stripe.configure(fg_color=ad["color"])
+            icon_canvas.delete("all")
+            theme.draw_cube(icon_canvas, 17, 7, 20, ad["block"],
+                            seed=state["idx"])
+            title_lbl.configure(text=ad["title"], text_color=ad["color"])
+            body_lbl.configure(text=ad["body"])
+            cta_btn.configure(text=ad["cta"],
+                              fg_color=ad["dim"], hover_color=ad["color"],
+                              text_color=ad["color"],
+                              command=lambda url=(ad["url_override"] or
+                                                  getattr(self, ad["url_attr"]).get()):
+                                       self.open_url(url))
+            state["idx"] += 1
+            self.after(5000, rotate)
+
+        rotate()
+        self._ad_banner = banner
 
     def _ensure_page(self, name):
         """Build a page the first time it is opened (fast startup)."""
@@ -334,10 +434,12 @@ class App(ctk.CTk):
             self.ping_servers()
         for key, btn in self.nav_buttons.items():
             active = key == name
-            btn.configure(fg_color=theme.BLUE if active else "transparent",
-                          image=theme.icon_image(self.nav_icons[key], (22, 22),
-                                                 "white" if active else theme.MUTED))
-            self.nav_bars[key].configure(fg_color=theme.RED if active
+            btn.configure(
+                fg_color=theme.CYAN_DIM if active else "transparent",
+                text_color=theme.CYAN if active else theme.MUTED,
+                image=theme.icon_image(self.nav_icons[key], (18, 18),
+                                       theme.CYAN if active else theme.MUTED))
+            self.nav_bars[key].configure(fg_color=theme.CYAN if active
                                          else "transparent")
 
     # ------------------------------------------------------------ ui thread
@@ -352,7 +454,7 @@ class App(ctk.CTk):
                 fn(*args)
         except queue.Empty:
             pass
-        self.after(60, self._drain_ui)
+        self.after(80, self._drain_ui)
 
     def toast(self, text, kind="info"):
         """Show up to 3 toasts stacked at the bottom with a status color."""
@@ -424,7 +526,7 @@ class App(ctk.CTk):
                 color = theme.RED
             self.progress_bar.configure(progress_color=color)
             self.progress_var.set(f"{round(ratio * 100)}%" if ratio else "")
-        self.after(120, self._tick_progress)
+        self.after(150, self._tick_progress)
 
     def _signal_progress(self, ok):
         self._progress_done = ok

@@ -39,6 +39,8 @@ SERVERS = [
 
 
 def build(app, page):
+    page.pack_propagate(False)
+    page.grid_rowconfigure(3, weight=1)
     head = ctk.CTkFrame(page, fg_color="transparent")
     head.pack(fill="x", pady=(0, 12))
     ctk.CTkLabel(head, text="Servers", font=app.fonts["hero"], text_color=theme.TEXT,
@@ -65,13 +67,15 @@ def build(app, page):
     current = tk.StringVar(value="All")
     ctk.CTkSegmentedButton(page, values=["All", "Premium", "Cracked"], variable=current,
                            height=32, font=app.fonts["small"], fg_color=theme.SURFACE,
-                           selected_color=theme.BLUE, selected_hover_color=theme.BLUE_HOVER,
+                           selected_color=theme.CYAN_DIM, selected_hover_color=theme.CYAN,
                            unselected_color=theme.SURFACE,
                            unselected_hover_color=theme.SURFACE_2, text_color=theme.TEXT,
                            command=lambda value: _fill(app, listing, value)
                            ).pack(fill="x", pady=(0, 10))
 
-    listing = ctk.CTkScrollableFrame(page, fg_color="transparent")
+    listing = ctk.CTkScrollableFrame(page, fg_color="transparent",
+                                       scrollbar_button_color=theme.SURFACE_3,
+                                       scrollbar_button_hover_color=theme.BORDER)
     listing.pack(fill="both", expand=True)
     _fill(app, listing, "All")
 
@@ -83,48 +87,61 @@ def _fill(app, listing, kind):
     for server in SERVERS:
         if kind != "All" and server["kind"] != kind:
             continue
-        card = theme.card(listing)
-        card.pack(fill="x", pady=4)
+
+        cracked = server["kind"] == "Cracked"
+        accent = theme.RED if cracked else theme.CYAN
+        accent_dim = theme.RED_DIM if cracked else theme.CYAN_DIM
+
+        card = theme.card(listing, fg_color=theme.SURFACE_2,
+                          border_color=accent_dim, border_width=1,
+                          corner_radius=14)
+        card.pack(fill="x", pady=5)
+
         row = ctk.CTkFrame(card, fg_color="transparent")
-        row.pack(fill="x", padx=14, pady=9)
+        row.pack(fill="x", padx=16, pady=12)
+        row.grid_columnconfigure(1, weight=1)
 
-        icon = tk.Canvas(row, width=34, height=38, bg=theme.GLASS, highlightthickness=0)
-        theme.draw_cube(icon, 17, 5, 22, server["block"], seed=len(server["name"]))
-        icon.pack(side="left", padx=(0, 10))
+        # buttons  — packed FIRST (side=right must precede side=left in pack)
+        btn_frame = ctk.CTkFrame(row, fg_color="transparent")
+        btn_frame.pack(side="right", padx=(12, 0))
+        ctk.CTkButton(btn_frame, text="Copy IP", width=84, height=30, corner_radius=8,
+                      font=app.fonts["small"], fg_color=theme.SURFACE_3,
+                      hover_color=theme.BORDER, text_color=theme.MUTED,
+                      command=lambda a=server["ip"]: app.copy_ip(a)).pack(pady=(0, 6))
+        ctk.CTkButton(btn_frame, text="Join", width=84, height=34,
+                      corner_radius=8, font=app.fonts["small"],
+                      fg_color=theme.RED, hover_color=theme.RED_HOVER,
+                      text_color="white",
+                      command=lambda a=server["ip"]: app.join_server(a)).pack()
 
+        # block icon
+        icon = tk.Canvas(row, width=38, height=42, bg=theme.SURFACE_2,
+                         highlightthickness=0)
+        theme.draw_cube(icon, 19, 6, 24, server["block"], seed=len(server["name"]))
+        icon.pack(side="left", padx=(0, 14))
+
+        # info block (expand to fill remaining space)
         info = ctk.CTkFrame(row, fg_color="transparent")
         info.pack(side="left", fill="x", expand=True)
-        line = ctk.CTkFrame(info, fg_color="transparent")
-        line.pack(fill="x")
-        ctk.CTkLabel(line, text=server["name"], font=app.fonts["h2"],
+
+        top = ctk.CTkFrame(info, fg_color="transparent")
+        top.pack(fill="x")
+        ctk.CTkLabel(top, text=server["name"], font=app.fonts["h2"],
                      text_color=theme.TEXT).pack(side="left")
-        cracked = server["kind"] == "Cracked"
-        theme.badge(line, server["kind"].upper(),
-                    theme.RED if cracked else theme.BLUE,
-                    theme.RED_DIM if cracked else theme.BLUE_DIM,
+        theme.badge(top, server["kind"].upper(), accent, accent_dim,
                     app.fonts["tiny"]).pack(side="left", padx=8)
-        ctk.CTkLabel(info, text=server["desc"], font=app.fonts["tiny"],
-                     text_color=theme.MUTED, anchor="w").pack(fill="x")
+
+        ctk.CTkLabel(info, text=server["desc"], font=app.fonts["small"],
+                     text_color=theme.TEXT_SOFT, anchor="w").pack(fill="x", pady=(2, 0))
         ctk.CTkLabel(info, text=server["ip"], font=("Consolas", 11),
-                     text_color=theme.BLUE_HOVER, anchor="w").pack(fill="x")
-        status = ctk.CTkLabel(info, text="Checking status…", font=app.fonts["tiny"],
+                     text_color=accent, anchor="w").pack(fill="x")
+
+        status = ctk.CTkLabel(info, text="Checking\u2026", font=app.fonts["tiny"],
                               text_color=theme.MUTED, anchor="w")
         status.pack(fill="x")
         rows.append((server["ip"], status))
 
-        ctk.CTkButton(row, text="Join", width=76, height=30,
-                      corner_radius=8, font=app.fonts["small"], fg_color=theme.RED,
-                      hover_color=theme.RED_HOVER,
-                      command=lambda address=server["ip"]: app.join_server(address)
-                      ).pack(side="right")
-        ctk.CTkButton(row, text="Copy IP", width=70, height=30, corner_radius=8,
-                      font=app.fonts["small"], fg_color=theme.SURFACE_2,
-                      hover_color=theme.BORDER, text_color=theme.TEXT,
-                      command=lambda address=server["ip"]: app.copy_ip(address)
-                      ).pack(side="right", padx=8)
-
-    ctk.CTkLabel(listing, text="IPs can change over time - if a join fails, check the "
-                 "server's website. Join works on 1.20+ versions.",
+    ctk.CTkLabel(listing, text="IPs can change \u2014 if join fails check the server\u2019s site. Join needs 1.20+.",
                  font=app.fonts["tiny"], text_color=theme.MUTED).pack(pady=10)
 
     def ping_rows():
