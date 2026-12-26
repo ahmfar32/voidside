@@ -1,4 +1,4 @@
-"""Dashboard: SKLauncher-inspired clean layout — fast, centered, minimal."""
+﻿"""Dashboard: SKLauncher-inspired clean layout — fast, centered, minimal."""
 import tkinter as tk
 
 import customtkinter as ctk
@@ -238,3 +238,4 @@ def _center_panel(app, parent):
     app.refresh_instances = refresh
     refresh()
     app.progress_var = app.progress_var   # keep ref
+

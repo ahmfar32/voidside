@@ -1,4 +1,4 @@
-"""Visual identity for VoxelSpire: palette, fonts and canvas painting."""
+﻿"""Visual identity for VoxelSpire: palette, fonts and canvas painting."""
 import math
 import random
 import sys
@@ -100,6 +100,7 @@ def icon(name):
 
 
 _ICON_CACHE = {}
+_ICON_CACHE_MAX = 60
 
 
 def icon_image(name, size=(22, 22), color=None):
@@ -303,6 +304,7 @@ def hero_shade(t, phase=0.0):
 
 
 _HERO_CACHE = {}
+_HERO_CACHE_MAX = 20
 
 
 def render_hero_image(width, height, phase=0.0):
@@ -522,3 +524,5 @@ def draw_cube(canvas, cx, cy, size, kind="grass", seed=0):
                        fill=blend(top, "#FFFFFF", 0.3))
     canvas.create_line(cx, cy + half, cx + half, cy + quarter,
                        fill=blend(top, "#000000", 0.25))
+
+

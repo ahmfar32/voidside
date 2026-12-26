@@ -1,4 +1,4 @@
-"""VoxelSpire Launcher - main window and launch engine wiring."""
+﻿"""VoxelSpire Launcher - main window and launch engine wiring."""
 import json
 import queue
 import re
@@ -151,7 +151,7 @@ class App(ctk.CTk):
         self.bind("<F5>", lambda _e: self.reload_versions(force=True))
         for index, key in enumerate(NAV_ORDER, start=1):
             self.bind(f"<Control-{index}>", lambda _e, k=key: self.show_page(k))
-        self.after(80, self._drain_ui)
+        self.after(40, self._drain_ui)
         self.after(150, self._tick_progress)
         self.after(800, self.reload_versions)
 
@@ -454,7 +454,7 @@ class App(ctk.CTk):
                 fn(*args)
         except queue.Empty:
             pass
-        self.after(80, self._drain_ui)
+        self.after(40, self._drain_ui)
 
     def toast(self, text, kind="info"):
         """Show up to 3 toasts stacked at the bottom with a status color."""
@@ -1291,3 +1291,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

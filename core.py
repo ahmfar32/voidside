@@ -11,6 +11,18 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+try:
+    import db_cache as _db_mod
+    _DB_CACHE = None  # lazily initialised per root
+
+    def _get_cache(root):
+        global _DB_CACHE
+        if _DB_CACHE is None:
+            _DB_CACHE = _db_mod.MetaCache(root)
+        return _DB_CACHE
+except ImportError:
+    _get_cache = None
+
 VERSION_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 RESOURCES = "https://resources.download.minecraft.net"
 
@@ -400,15 +412,35 @@ def build_command(ctx, java, ram_mb, player_name, uuid, token, game_dir, root, u
     if server:
         features = {"has_quick_plays_support": True, "is_quick_play_multiplayer": True}
 
-    jvm_args = ["-Xmx%dm" % int(ram_mb), "-Xms512m",
-                "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=200",
-                "-XX:+ParallelRefProcEnabled", "-Dfile.encoding=UTF-8",
-                f"-Djava.library.path={ctx['natives_dir']}",
-                f"-Djna.tmpdir={ctx['natives_dir']}",
-                f"-Dorg.lwjgl.system.SharedLibraryExtractPath={ctx['natives_dir']}",
-                f"-Dio.netty.native.workdir={ctx['natives_dir']}",
-                f"-Dminecraft.launcher.brand={variables['launcher_name']}",
-                f"-Dminecraft.launcher.version={variables['launcher_version']}"]
+    nd = ctx["natives_dir"]
+    ln = variables["launcher_name"]
+    lv = variables["launcher_version"]
+    jvm_args = [
+                "-Xmx%dm" % int(ram_mb),
+                "-Xms%dm" % max(512, int(ram_mb // 4)),
+                # G1GC tuned for low GC pause (better FPS)
+                "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=50",
+                "-XX:+ParallelRefProcEnabled",
+                "-XX:+UnlockExperimentalVMOptions",
+                "-XX:+AlwaysPreTouch",
+                "-XX:G1NewSizePercent=30",
+                "-XX:G1MaxNewSizePercent=40",
+                "-XX:G1HeapRegionSize=8M",
+                "-XX:G1ReservePercent=20",
+                "-XX:G1HeapWastePercent=5",
+                "-XX:G1MixedGCCountTarget=4",
+                "-XX:InitiatingHeapOccupancyPercent=15",
+                "-XX:G1MixedGCLiveThresholdPercent=90",
+                "-XX:SurvivorRatio=32",
+                "-XX:+PerfDisableSharedMem",
+                "-XX:-UseAdaptiveSizePolicy",
+                "-Dfile.encoding=UTF-8",
+                f"-Djava.library.path={nd}",
+                f"-Djna.tmpdir={nd}",
+                f"-Dorg.lwjgl.system.SharedLibraryExtractPath={nd}",
+                f"-Dio.netty.native.workdir={nd}",
+                f"-Dminecraft.launcher.brand={ln}",
+                f"-Dminecraft.launcher.version={lv}"]
     if os_name() == "windows":
         jvm_args.append("-Dos.name=Windows 10")
         jvm_args.append("-Dos.version=10.0")
@@ -440,3 +472,6 @@ def launch(ctx, java, ram_mb, player_name, uuid, token, game_dir, root, user_typ
                             stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace",
                             creationflags=flags)
+
+
+
